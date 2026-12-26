@@ -1,0 +1,207 @@
+apiVersion: eshu.dev/v1alpha1
+kind: ComponentPackage
+metadata:
+  id: dev.eshu.collector.git
+  name: Git repository collector
+  publisher: eshu-hq
+  version: 0.1.0
+spec:
+  compatibleCore: ">=0.0.5 <0.2.0"
+  componentType: collector
+  collectorKinds:
+    - git
+  runtime:
+    sdkProtocol: collector-sdk/v1alpha4
+    adapter: process
+  artifacts:
+    - platform: linux/amd64
+      image: ghcr.io/eshu-hq/eshu-collector-git@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  emittedFacts:
+    - kind: repository
+      payloadSchemaRef: repository
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: file
+      payloadSchemaRef: file
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+      tombstoneAllowed: true
+    - kind: content
+      payloadSchemaRef: content
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+      tombstoneAllowed: true
+    - kind: content_entity
+      payloadSchemaRef: content_entity
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: shared_followup
+      payloadSchemaRef: shared_followup
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: code_dataflow_scanned
+      payloadSchemaRef: code_dataflow_scanned
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: code_dataflow_function
+      payloadSchemaRef: code_dataflow_function
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: code_taint_evidence
+      payloadSchemaRef: code_taint_evidence
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: code_interproc_evidence
+      payloadSchemaRef: code_interproc_evidence
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: code_function_summary
+      payloadSchemaRef: code_function_summary
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: code_function_source
+      payloadSchemaRef: code_function_source
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: codeowners.ownership
+      payloadSchemaRef: codeowners.ownership
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: submodule.pin
+      payloadSchemaRef: submodule.pin
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: runtime_declaration.version
+      payloadSchemaRef: runtime_declaration.version
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: ci.workflow_image_evidence
+      payloadSchemaRef: ci.workflow_image_evidence
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: terraform_state_candidate
+      payloadSchemaRef: terraform_state_candidate
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: terraform_state_warning
+      payloadSchemaRef: terraform_state_warning
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: service_catalog.entity
+      payloadSchemaRef: service_catalog.entity
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: service_catalog.ownership
+      payloadSchemaRef: service_catalog.ownership
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: service_catalog.repository_link
+      payloadSchemaRef: service_catalog.repository_link
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: service_catalog.dependency
+      payloadSchemaRef: service_catalog.dependency
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: service_catalog.api_link
+      payloadSchemaRef: service_catalog.api_link
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: service_catalog.operational_link
+      payloadSchemaRef: service_catalog.operational_link
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: service_catalog.scorecard_definition
+      payloadSchemaRef: service_catalog.scorecard_definition
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: service_catalog.scorecard_result
+      payloadSchemaRef: service_catalog.scorecard_result
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: service_catalog.warning
+      payloadSchemaRef: service_catalog.warning
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: documentation_source
+      payloadSchemaRef: documentation_source
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: documentation_document
+      payloadSchemaRef: documentation_document
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: documentation_section
+      payloadSchemaRef: documentation_section
+      schemaVersions: ["1.1.0"]
+      sourceConfidence: [observed]
+    - kind: documentation_link
+      payloadSchemaRef: documentation_link
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: documentation_entity_mention
+      payloadSchemaRef: documentation_entity_mention
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: documentation_claim_candidate
+      payloadSchemaRef: documentation_claim_candidate
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: documentation_finding
+      payloadSchemaRef: documentation_finding
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: documentation_evidence_packet
+      payloadSchemaRef: documentation_evidence_packet
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: observability.source_instance
+      payloadSchemaRef: observability.source_instance
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: observability.declared_folder
+      payloadSchemaRef: observability.declared_folder
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: observability.declared_dashboard
+      payloadSchemaRef: observability.declared_dashboard
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: observability.declared_datasource
+      payloadSchemaRef: observability.declared_datasource
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: observability.declared_alert_rule
+      payloadSchemaRef: observability.declared_alert_rule
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: observability.declared_scrape_config
+      payloadSchemaRef: observability.declared_scrape_config
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: observability.declared_metric_rule
+      payloadSchemaRef: observability.declared_metric_rule
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: observability.declared_metric_route
+      payloadSchemaRef: observability.declared_metric_route
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: observability.declared_log_route
+      payloadSchemaRef: observability.declared_log_route
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: observability.declared_trace_route
+      payloadSchemaRef: observability.declared_trace_route
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: observability.applied_resource
+      payloadSchemaRef: observability.applied_resource
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: observability.applied_sync_state
+      payloadSchemaRef: observability.applied_sync_state
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+  telemetry:
+    metricsPrefix: eshu_dp_collector_
