@@ -36,6 +36,21 @@ Binary: `/usr/local/bin/eshu-collector-git-satellite`
 | `record (--tree DIR \| --file PATH)` | Record deterministic, canonical parser fixtures (with `source_sha256` and optional `{{REPO_ROOT}}` portability). |
 | `seed --dest DIR [--image-ref REF]` | Install the collector binary and stamped `manifest.yaml` for init-container seeding. |
 
+## `Request.Config` Keys
+
+`collect` accepts one source selector (`repo_path`, `remote_url`, or `filesystem_root`) plus optional collection controls in stdin `Request.Config`:
+
+| Key | Semantics |
+| --- | --- |
+| `repo_path`, `git_tree_path` | Snapshot an already-prepared local checkout (no clone/copy). |
+| `remote_url`, `ref`, `clone_depth` | Clone or fetch from a Git remote. Userinfo credentials embedded in `remote_url` are rejected; bearer/PAT tokens require `https://`. |
+| `repos_dir` | Parent directory for persistent per-repository checkouts (`<repos_dir>/<repo-slug>`). Never wiped as a root; a failed clone removes only its newly created repo subdirectory. |
+| `filesystem_root`, `managed_copy_dir` | Materialize a `.eshuignore`/`.gitignore`-filtered managed copy under `<managed_copy_dir>/.eshu-managed-copies/<slug>/<name>`. Refused if `managed_copy_dir` equals, encloses, or sits inside `filesystem_root`. |
+| `credentials` (`username`, `token`, `ssh_private_key`, `ssh_known_hosts`) | Stdin-only authentication injected ephemerally per git invocation (never logged, never written to `.git/config`). |
+| `delta_baseline_commit_sha`, `delta_union_base_commit_sha`, `file_targets`, `deleted_relative_paths` | Delta snapshot targets and tombstones with automatic full-snapshot fallback. |
+| `reconcile`, `reconcile_reason`, `max_skips`, `active_generation` | Pure preparse skip/stamp decision returning `unchanged` when content identity matches. |
+| `parse_workers`, `emit_dataflow`, `scip_enabled`, `scip_languages`, `ignored_path_globs`, `preserved_path_globs` | Discovery, parser concurrency, SCIP, and dataflow options. |
+
 ## Development
 
 Requires Go `1.26.12` and CGO (`CGO_CFLAGS="-O2 -g -std=gnu17"` for tree-sitter C grammars):

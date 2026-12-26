@@ -6,11 +6,17 @@ package satellite
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -125,6 +131,17 @@ func runStreamCollect(
 	config map[string]any,
 ) ([]collector.Fact, []collector.Status, stream.Terminal, collector.ValidationReport, string) {
 	t.Helper()
+	facts, statuses, terminal, report, wire, _ := runStreamCollectWithLogs(t, claim, contract, config)
+	return facts, statuses, terminal, report, wire
+}
+
+func runStreamCollectWithLogs(
+	t *testing.T,
+	claim collector.Claim,
+	contract collector.Contract,
+	config map[string]any,
+) ([]collector.Fact, []collector.Status, stream.Terminal, collector.ValidationReport, string, string) {
+	t.Helper()
 	req := collector.Request{
 		ProtocolVersion: collector.ProtocolVersionV1Alpha4,
 		Claim:           claim,
@@ -135,9 +152,10 @@ func runStreamCollect(
 	if err != nil {
 		t.Fatalf("marshal request: %v", err)
 	}
-	var stdout bytes.Buffer
+	var stdout, logs bytes.Buffer
 	h := Handler{
-		Now: func() time.Time { return time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC) },
+		Logger: slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug})),
+		Now:    func() time.Time { return time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC) },
 	}
 	if err := stream.Run(context.Background(), bytes.NewReader(reqBytes), &stdout, h.Handle, stream.RunOptions{
 		MaxRequestBytes: stream.DefaultMaxRequestBytes,
@@ -178,7 +196,7 @@ func runStreamCollect(
 	if err != nil {
 		t.Fatalf("StreamValidator.Finalize failed: %v", err)
 	}
-	return facts, statuses, terminal, report, stdout.String()
+	return facts, statuses, terminal, report, stdout.String(), logs.String()
 }
 
 func TestCollectEndToEndStreamingNDJSONAndRedaction(t *testing.T) {
@@ -342,15 +360,20 @@ func TestCollectDeltaAndTombstonesAndGrowthValve(t *testing.T) {
 }
 
 func TestCollectManagedCopyAndCloneWithCredentialCanary(t *testing.T) {
-	t.Parallel()
-
 	repoDir, head := createMultiLangGitRepo(t)
 	contract := contractFromManifest(t)
 
-	// 1. Managed filesystem copy mode.
+	// 1. Managed filesystem copy mode (with explicit managed_copy_dir containing
+	// a sibling file that must remain untouched).
+	managedParent := t.TempDir()
+	siblingFile := filepath.Join(managedParent, "keep-me.txt")
+	if err := os.WriteFile(siblingFile, []byte("preserve\n"), 0o644); err != nil {
+		t.Fatalf("write sibling file: %v", err)
+	}
 	_, _, copyTerm, _, _ := runStreamCollect(t, makeClaim("scope:orders-copy", "gen-copy"), contract, map[string]any{
-		"filesystem_root": repoDir,
-		"remote_url":      "https://github.com/acme/orders.git",
+		"filesystem_root":  repoDir,
+		"managed_copy_dir": managedParent,
+		"remote_url":       "https://github.com/acme/orders.git",
 	})
 	if copyTerm.State != collector.ResultComplete {
 		t.Fatalf("managed copy state = %q, want complete", copyTerm.State)
@@ -358,34 +381,96 @@ func TestCollectManagedCopyAndCloneWithCredentialCanary(t *testing.T) {
 	if got := copyTerm.Metadata["source_commit_sha"]; got != head {
 		t.Fatalf("managed copy source_commit_sha = %v, want %q", got, head)
 	}
+	if _, err := os.Stat(siblingFile); err != nil {
+		t.Fatalf("sibling file in managed_copy_dir was removed: %v", err)
+	}
 
-	// 2. Clone from bare local remote with a canary token in stdin config.
-	bareDir := filepath.Join(t.TempDir(), "orders.git")
+	// 2. HTTPS clone from a local TLS server serving a dumb-HTTP bare repo with
+	// a canary token in stdin config. Verify Authorization header is sent over
+	// HTTPS and the canary token never leaks into wire NDJSON, slog output, or
+	// the checkout's .git/config.
+	serveRoot := t.TempDir()
+	bareDir := filepath.Join(serveRoot, "orders.git")
 	runGitFixture(t, repoDir, "clone", "--bare", repoDir, bareDir)
-	const canaryToken = "ghp_CANARY_TOKEN_NEVER_ECHO_7731"
+	runGitFixture(t, bareDir, "update-server-info")
 
-	_, _, cloneTerm, _, wire := runStreamCollect(t, makeClaim("scope:orders-clone", "gen-clone"), contract, map[string]any{
-		"remote_url": bareDir,
+	const canaryToken = "ghp_CANARY_TOKEN_NEVER_ECHO_7731"
+	wantAuth := "Basic " + base64.StdEncoding.EncodeToString([]byte("x-access-token:"+canaryToken))
+	var authObserved atomic.Bool
+	fileServer := http.FileServer(http.Dir(serveRoot))
+	tlsServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == wantAuth {
+			authObserved.Store(true)
+		}
+		fileServer.ServeHTTP(w, r)
+	}))
+	defer tlsServer.Close()
+
+	caPath := filepath.Join(t.TempDir(), "test-ca.pem")
+	caPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: tlsServer.Certificate().Raw})
+	if err := os.WriteFile(caPath, caPEM, 0o600); err != nil {
+		t.Fatalf("write test CA cert: %v", err)
+	}
+	t.Setenv("GIT_SSL_CAINFO", caPath)
+
+	reposDir := t.TempDir()
+	_, _, cloneTerm, _, wire, logOut := runStreamCollectWithLogs(t, makeClaim("scope:orders-clone", "gen-clone"), contract, map[string]any{
+		"remote_url": tlsServer.URL + "/orders.git",
+		"repos_dir":  reposDir,
 		"credentials": map[string]any{
 			"username": "x-access-token",
 			"token":    canaryToken,
 		},
 	})
 	if cloneTerm.State != collector.ResultComplete {
-		t.Fatalf("clone state = %q, want complete", cloneTerm.State)
+		t.Fatalf("clone state = %q, want complete (logs=%s)", cloneTerm.State, logOut)
+	}
+	if !authObserved.Load() {
+		t.Fatal("expected HTTPS clone to send Authorization header via http.extraHeader")
 	}
 	if strings.Contains(wire, canaryToken) {
 		t.Fatal("canary token leaked onto wire NDJSON output")
 	}
+	if strings.Contains(logOut, canaryToken) {
+		t.Fatal("canary token leaked into slog output")
+	}
 
-	// 3. Invalid config produces terminal failure without leaking credentials.
-	_, _, failTerm, _, failWire := runStreamCollect(t, makeClaim("scope:bad", "gen-bad"), contract, map[string]any{
+	// Inspect every .git/config under reposDir to guarantee the token was never persisted.
+	gitConfigsChecked := 0
+	if walkErr := filepath.WalkDir(reposDir, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !entry.IsDir() && entry.Name() == "config" && filepath.Base(filepath.Dir(path)) == ".git" {
+			raw, readErr := os.ReadFile(path)
+			if readErr != nil {
+				return readErr
+			}
+			gitConfigsChecked++
+			if strings.Contains(string(raw), canaryToken) {
+				t.Fatalf("canary token persisted in %s", path)
+			}
+		}
+		return nil
+	}); walkErr != nil {
+		t.Fatalf("walk reposDir: %v", walkErr)
+	}
+	if gitConfigsChecked == 0 {
+		t.Fatal("expected at least one .git/config inside repos_dir checkout")
+	}
+
+	// 3. Invalid config produces terminal failure without leaking credentials in
+	// wire output or structured logs.
+	_, _, failTerm, _, failWire, failLogs := runStreamCollectWithLogs(t, makeClaim("scope:bad", "gen-bad"), contract, map[string]any{
 		"token": canaryToken,
 	})
 	if failTerm.State != collector.ResultTerminal {
 		t.Fatalf("invalid config state = %q, want terminal", failTerm.State)
 	}
 	if strings.Contains(failWire, canaryToken) {
-		t.Fatal("canary token leaked on terminal failure")
+		t.Fatal("canary token leaked on terminal failure wire output")
+	}
+	if strings.Contains(failLogs, canaryToken) {
+		t.Fatal("canary token leaked on terminal failure slog output")
 	}
 }

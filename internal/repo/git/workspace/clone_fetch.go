@@ -15,7 +15,8 @@ import (
 )
 
 // Clone clones remoteURL into targetDir using creds supplied from stdin config.
-// On failure, any partial directory is removed.
+// targetDir must not already exist; on failure only the newly created partial
+// targetDir is removed so pre-existing directories are never deleted.
 func Clone(
 	ctx context.Context,
 	remoteURL string,
@@ -25,13 +26,22 @@ func Clone(
 	creds Credentials,
 ) error {
 	remoteURL = strings.TrimSpace(remoteURL)
-	if remoteURL == "" {
-		return fmt.Errorf("workspace clone: remote_url is required")
+	if err := ValidateRemoteURL(remoteURL, creds); err != nil {
+		return fmt.Errorf("workspace clone: %w", err)
 	}
-	if strings.HasPrefix(remoteURL, "-") {
-		return fmt.Errorf("workspace clone: invalid remote_url")
+	canonTarget, err := CanonicalPath(targetDir)
+	if err != nil {
+		return fmt.Errorf("workspace clone: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(targetDir), 0o750); err != nil { // #nosec G301 -- internal git checkout parent directory
+	if canonTarget == filepath.Dir(canonTarget) {
+		return fmt.Errorf("workspace clone: %w: target must not be filesystem root", ErrUnsafeTargetDir)
+	}
+	if _, statErr := os.Lstat(canonTarget); statErr == nil {
+		return fmt.Errorf("workspace clone: %w: target directory already exists", ErrUnsafeTargetDir)
+	} else if !os.IsNotExist(statErr) {
+		return fmt.Errorf("workspace clone: stat target dir: %w", statErr)
+	}
+	if err := os.MkdirAll(filepath.Dir(canonTarget), 0o750); err != nil { // #nosec G301 -- internal git checkout parent directory
 		return fmt.Errorf("workspace clone: create parent dir: %w", err)
 	}
 	args := []string{"clone", "--single-branch"}
@@ -44,14 +54,14 @@ func Clone(
 		}
 		args = append(args, "--branch", branch)
 	}
-	args = append(args, "--", remoteURL, targetDir)
+	args = append(args, "--", remoteURL, canonTarget)
 
 	cloneLimit, _ := opts.Deadlines.For(deadline.Clone)
 	runCtx, cancel := context.WithTimeout(ctx, cloneLimit)
 	defer cancel()
 
 	if _, err := runGit(runCtx, "", creds, args...); err != nil {
-		_ = os.RemoveAll(targetDir)
+		_ = os.RemoveAll(canonTarget)
 		return err
 	}
 	return nil

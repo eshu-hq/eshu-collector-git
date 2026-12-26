@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 eshu-hq
 
-package git //nolint:dirgate // Candidate extraction is selection-phase wiring over discovery file sets feeding the snapshot core contract; it stays with the core until the core splits per #6695.
+package git
 
 import (
 	"context"

@@ -78,6 +78,9 @@ func copyRepositoryTreeWithExpectation(
 	if !info.IsDir() {
 		return false, fmt.Errorf("source repo %q is not a directory", sourceRoot)
 	}
+	if err := ValidateDistinctTargetDir(sourceRoot, targetRoot); err != nil {
+		return false, fmt.Errorf("validate target repo: %w", err)
+	}
 	source, err := openManagedCopySourceRoot(sourceRoot)
 	if err != nil {
 		return false, err

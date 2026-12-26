@@ -29,19 +29,36 @@ type preparedWorkspace struct {
 func (h Handler) prepareWorkspace(ctx context.Context, cfg RequestConfig) (preparedWorkspace, func(), error) {
 	// Mode 1: Managed filesystem copy.
 	if cfg.FilesystemRoot != "" {
-		sourceRoot, err := filepath.Abs(cfg.FilesystemRoot)
+		sourceRoot, err := workspace.CanonicalPath(cfg.FilesystemRoot)
 		if err != nil {
 			return preparedWorkspace{}, nil, err
 		}
-		targetDir := cfg.ManagedCopyDir
+		var targetDir string
 		var cleanup func()
-		if targetDir == "" {
+		if cfg.ManagedCopyDir == "" {
 			tmpDir, err := os.MkdirTemp("", "eshu-git-copy-*")
 			if err != nil {
 				return preparedWorkspace{}, nil, err
 			}
-			targetDir = filepath.Join(tmpDir, filepath.Base(sourceRoot))
+			targetDir = filepath.Join(tmpDir, workspace.SafeBaseName(filepath.Base(sourceRoot), "repo"))
 			cleanup = func() { _ = os.RemoveAll(tmpDir) }
+		} else {
+			if err := workspace.ValidateDistinctTargetDir(sourceRoot, cfg.ManagedCopyDir); err != nil {
+				return preparedWorkspace{}, nil, err
+			}
+			canonManaged, err := workspace.CanonicalPath(cfg.ManagedCopyDir)
+			if err != nil {
+				return preparedWorkspace{}, nil, err
+			}
+			slug := workspace.SafePathSlug(filepath.Base(sourceRoot), sourceRoot, "repo")
+			if err := workspace.ValidateSafeSingleSegment(slug); err != nil {
+				return preparedWorkspace{}, nil, err
+			}
+			leaf := workspace.SafeBaseName(filepath.Base(sourceRoot), "repo")
+			if err := workspace.ValidateSafeSingleSegment(leaf); err != nil {
+				return preparedWorkspace{}, nil, err
+			}
+			targetDir = filepath.Join(canonManaged, ".eshu-managed-copies", slug, leaf)
 		}
 		copied, err := workspace.CopyManagedRepository(ctx, sourceRoot, targetDir)
 		if err != nil {
@@ -82,15 +99,28 @@ func (h Handler) prepareWorkspace(ctx context.Context, cfg RequestConfig) (prepa
 	}
 
 	// Mode 3: Clone (or fetch existing checkout under repos_dir) from remote_url.
-	targetDir := cfg.ReposDir
+	var targetDir string
 	var cleanup func()
-	if targetDir == "" {
+	if cfg.ReposDir == "" {
 		tmpDir, err := os.MkdirTemp("", "eshu-git-clone-*")
 		if err != nil {
 			return preparedWorkspace{}, nil, err
 		}
 		targetDir = filepath.Join(tmpDir, "repo")
 		cleanup = func() { _ = os.RemoveAll(tmpDir) }
+	} else {
+		canonReposDir, err := workspace.CanonicalPath(cfg.ReposDir)
+		if err != nil {
+			return preparedWorkspace{}, nil, err
+		}
+		if canonReposDir == filepath.Dir(canonReposDir) {
+			return preparedWorkspace{}, nil, fmt.Errorf("%w: repos_dir must not be filesystem root", workspace.ErrUnsafeTargetDir)
+		}
+		checkoutSlug := repoCheckoutSlug(cfg)
+		if err := workspace.ValidateSafeSingleSegment(checkoutSlug); err != nil {
+			return preparedWorkspace{}, nil, err
+		}
+		targetDir = filepath.Join(canonReposDir, checkoutSlug)
 	}
 	opts := workspace.GitOptions{CloneDepth: cfg.CloneDepth}
 	if workspace.HasGitMarker(targetDir) {
@@ -124,6 +154,22 @@ func (h Handler) prepareWorkspace(ctx context.Context, cfg RequestConfig) (prepa
 		sourceCommitSHA: commitSHA,
 		gitRefs:         refs,
 	}, cleanup, nil
+}
+
+func repoCheckoutSlug(cfg RequestConfig) string {
+	normalized := repositoryidentity.NormalizeRemoteURL(cfg.RemoteURL)
+	if normalized == "" {
+		normalized = strings.TrimSpace(cfg.RemoteURL)
+	}
+	preferred := cfg.DisplayName
+	if preferred == "" {
+		if slug := repositoryidentity.RepoSlugFromRemoteURL(normalized); slug != "" {
+			preferred = filepath.Base(slug)
+		} else {
+			preferred = strings.TrimSuffix(filepath.Base(normalized), ".git")
+		}
+	}
+	return workspace.SafePathSlug(preferred, normalized, "repo")
 }
 
 func (h Handler) terminalFailure(

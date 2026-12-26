@@ -34,6 +34,10 @@ func TestManifestMatchesEmbeddedAndIsSeedable(t *testing.T) {
 			Runtime        struct {
 				SDKProtocol string `yaml:"sdkProtocol"`
 			} `yaml:"runtime"`
+			Artifacts []struct {
+				Platform string `yaml:"platform"`
+				Image    string `yaml:"image"`
+			} `yaml:"artifacts"`
 			EmittedFacts []struct {
 				Kind string `yaml:"kind"`
 			} `yaml:"emittedFacts"`
@@ -53,6 +57,9 @@ func TestManifestMatchesEmbeddedAndIsSeedable(t *testing.T) {
 	}
 	if doc.Spec.Runtime.SDKProtocol != collector.ProtocolVersionV1Alpha4 {
 		t.Fatalf("spec.runtime.sdkProtocol = %q, want %q", doc.Spec.Runtime.SDKProtocol, collector.ProtocolVersionV1Alpha4)
+	}
+	if len(doc.Spec.Artifacts) != 1 || doc.Spec.Artifacts[0].Platform != "linux/amd64,linux/arm64" {
+		t.Fatalf("spec.artifacts = %+v, want single multi-arch linux/amd64,linux/arm64 index entry", doc.Spec.Artifacts)
 	}
 	if len(doc.Spec.EmittedFacts) < 30 {
 		t.Fatalf("spec.emittedFacts count = %d, want >= 30", len(doc.Spec.EmittedFacts))

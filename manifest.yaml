@@ -14,7 +14,7 @@ spec:
     sdkProtocol: collector-sdk/v1alpha4
     adapter: process
   artifacts:
-    - platform: linux/amd64
+    - platform: linux/amd64,linux/arm64
       image: ghcr.io/eshu-hq/eshu-collector-git@sha256:0000000000000000000000000000000000000000000000000000000000000000
   emittedFacts:
     - kind: repository

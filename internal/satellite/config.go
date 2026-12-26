@@ -126,6 +126,11 @@ func DecodeRequestConfig(raw map[string]any) (RequestConfig, error) {
 	if cfg.RepoPath == "" && cfg.RemoteURL == "" && cfg.FilesystemRoot == "" {
 		return RequestConfig{}, errors.New("satellite config: one of repo_path, remote_url, or filesystem_root is required")
 	}
+	if cfg.RemoteURL != "" {
+		if err := workspace.ValidateRemoteURL(cfg.RemoteURL, cfg.Credentials); err != nil {
+			return RequestConfig{}, fmt.Errorf("satellite config: %w", err)
+		}
+	}
 	return cfg, nil
 }
 
