@@ -18,6 +18,7 @@ import (
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/discovery"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/preparse"
+	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/prescancache"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/workspace"
 	"github.com/eshu-hq/eshu-collector-git/internal/repositoryidentity"
 	"github.com/eshu-hq/eshu-collector-git/internal/telemetry"
@@ -84,6 +85,13 @@ func (h Handler) Handle(
 		}
 	}
 
+	preScanCacheDir := ""
+	if cfg.ReposDir != "" {
+		preScanCacheDir = filepath.Join(cfg.ReposDir, prescancache.CacheDirName)
+	} else if parent := filepath.Dir(prep.repoPath); parent != "" && parent != "." && parent != string(filepath.Separator) {
+		preScanCacheDir = filepath.Join(parent, prescancache.CacheDirName)
+	}
+
 	snapshotter := git.NativeRepositorySnapshotter{
 		DiscoveryOptions: discovery.Options{
 			IgnoredPathGlobs:   cfg.IgnoredPathGlobs,
@@ -93,12 +101,13 @@ func (h Handler) Handle(
 			Enabled:   cfg.SCIPEnabled,
 			Languages: cfg.SCIPLanguages,
 		},
-		ParseWorkers: cfg.ParseWorkers,
-		EmitDataflow: cfg.EmitDataflow,
-		Now:          h.now,
-		Tracer:       tracer,
-		Instruments:  h.Instruments,
-		Logger:       h.Logger,
+		ParseWorkers:    cfg.ParseWorkers,
+		EmitDataflow:    cfg.EmitDataflow,
+		PreScanCacheDir: preScanCacheDir,
+		Now:             h.now,
+		Tracer:          tracer,
+		Instruments:     h.Instruments,
+		Logger:          h.Logger,
 	}
 
 	preparseCfg := git.PreparseConfigFor(snapshotter, git.PreparseSyncOptions{
@@ -185,18 +194,32 @@ func (h Handler) Handle(
 	deltaFallbackReason := ""
 	if len(cfg.FileTargets) == 0 && (cfg.DeltaBaselineCommitSHA != "" || cfg.DeltaUnionBaseCommitSHA != "") {
 		if workspace.HasGitMarker(prep.gitTreePath) {
-			delta := workspace.ResolveDelta(
-				ctx,
-				prep.gitTreePath,
-				cfg.DeltaBaselineCommitSHA,
-				cfg.DeltaUnionBaseCommitSHA,
-				prep.sourceCommitSHA,
-				cfg.Reconcile,
-				cfg.DefaultBranchChanged,
-			)
+			var delta workspace.DeltaResult
+			if cfg.DeltaIncremental {
+				delta = workspace.ResolveIncrementalDelta(
+					ctx,
+					prep.gitTreePath,
+					cfg.DeltaBaselineCommitSHA,
+					cfg.DeltaUnionBaseCommitSHA,
+					prep.sourceCommitSHA,
+					cfg.Reconcile,
+					cfg.DefaultBranchChanged,
+				)
+			} else {
+				delta = workspace.ResolveDelta(
+					ctx,
+					prep.gitTreePath,
+					cfg.DeltaBaselineCommitSHA,
+					cfg.DeltaUnionBaseCommitSHA,
+					prep.sourceCommitSHA,
+					cfg.Reconcile,
+					cfg.DefaultBranchChanged,
+				)
+			}
 			deltaFallbackReason = delta.FallbackReason
 			if delta.Delta {
 				selected.Delta = true
+				selected.DeltaIncremental = cfg.DeltaIncremental
 				selected.FileTargets = remapTargets(prep.gitTreePath, prep.repoPath, delta.ChangedFileTargets)
 				selected.DeletedRelativePaths = delta.DeletedRelativePaths
 				selected.DeltaBaselineCommitSHA = delta.BaselineCommitSHA
@@ -207,6 +230,7 @@ func (h Handler) Handle(
 		}
 	} else if len(cfg.FileTargets) > 0 || len(cfg.DeletedRelativePaths) > 0 {
 		selected.Delta = true
+		selected.DeltaIncremental = cfg.DeltaIncremental
 		selected.DeltaBaselineCommitSHA = cfg.DeltaBaselineCommitSHA
 		selected.DeltaUnionBaseCommitSHA = cfg.DeltaUnionBaseCommitSHA
 	}

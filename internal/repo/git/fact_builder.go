@@ -117,7 +117,7 @@ func streamFacts(
 
 	w := model.NewFactStreamWriter(ch, count, ref)
 
-	w.Send(gitcontent.RepositoryFactEnvelope(
+	repoEnvelope := gitcontent.RepositoryFactEnvelope(
 		repoPath, repo, sourceRunID, scopeID, generationID, observedAt,
 		snapshot.FileCount, snapshot.ImportsMap, isDependency,
 		repositoryDefaultBranch(snapshot.GitRefs),
@@ -125,7 +125,11 @@ func streamFacts(
 		snapshot.Delta, snapshot.DeltaRelativePaths, snapshot.DeletedRelativePaths,
 		snapshot.Reconcile,
 		snapshotDeclaresEmptyScope(snapshot),
-	))
+	)
+	if snapshot.Delta && snapshot.DeltaIncremental {
+		markDeltaIncrementalRepositoryFact(&repoEnvelope)
+	}
+	w.Send(repoEnvelope)
 
 	for i, candidate := range snapshot.TerraformStateCandidates {
 		w.Send(terraformStateCandidateFactEnvelope(repo.ID, scopeID, generationID, observedAt, candidate))

@@ -67,3 +67,13 @@ func contentTombstoneEnvelope(
 	envelope.IsTombstone = true
 	return envelope
 }
+
+// markDeltaIncrementalRepositoryFact stamps delta_incremental=true onto delta
+// repository facts emitted by the v2 incremental path so Postgres readers can
+// distinguish chained incremental deltas from legacy cumulative deltas.
+func markDeltaIncrementalRepositoryFact(envelope *facts.Envelope) {
+	if envelope == nil || envelope.Payload == nil {
+		return
+	}
+	envelope.Payload["delta_incremental"] = true
+}

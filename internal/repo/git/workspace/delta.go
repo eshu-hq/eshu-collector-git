@@ -50,6 +50,35 @@ func ResolveDelta(
 	forceReconcile bool,
 	defaultBranchChanged bool,
 ) DeltaResult {
+	return resolveDelta(ctx, repoPath, activeCommit, unionBaseCommit, headCommit, forceReconcile, defaultBranchChanged, false)
+}
+
+// ResolveIncrementalDelta computes an incremental Git delta over
+// activeCommit..headCommit while enforcing the 50% cumulative growth valve via
+// a metadata-only diff of unionBaseCommit..headCommit against unionBaseCommit's
+// tracked file count.
+func ResolveIncrementalDelta(
+	ctx context.Context,
+	repoPath string,
+	activeCommit string,
+	unionBaseCommit string,
+	headCommit string,
+	forceReconcile bool,
+	defaultBranchChanged bool,
+) DeltaResult {
+	return resolveDelta(ctx, repoPath, activeCommit, unionBaseCommit, headCommit, forceReconcile, defaultBranchChanged, true)
+}
+
+func resolveDelta(
+	ctx context.Context,
+	repoPath string,
+	activeCommit string,
+	unionBaseCommit string,
+	headCommit string,
+	forceReconcile bool,
+	defaultBranchChanged bool,
+	incremental bool,
+) DeltaResult {
 	activeCommit = strings.TrimSpace(activeCommit)
 	unionBaseCommit = strings.TrimSpace(unionBaseCommit)
 	headCommit = strings.TrimSpace(headCommit)
@@ -69,19 +98,38 @@ func ResolveDelta(
 		return DeltaResult{FallbackReason: DeltaFallbackBaselineMissing}
 	}
 
-	delta, err := DiffDelta(ctx, repoPath, unionBaseCommit, headCommit)
-	if err != nil {
-		return DeltaResult{FallbackReason: DeltaFallbackBaselineMissing}
-	}
-	if activeCommit != unionBaseCommit {
-		sinceActive, err := DiffDelta(ctx, repoPath, activeCommit, headCommit)
+	var (
+		delta             DeltaResult
+		cumulativeTouched int
+		err               error
+	)
+	if incremental {
+		delta, err = DiffDelta(ctx, repoPath, activeCommit, headCommit)
 		if err != nil {
 			return DeltaResult{FallbackReason: DeltaFallbackBaselineMissing}
 		}
-		delta.DeletedRelativePaths = sortUniquePaths(append(delta.DeletedRelativePaths, sinceActive.DeletedRelativePaths...))
+		cumulativeTouched = len(delta.ChangedFileTargets) + len(delta.DeletedRelativePaths)
+		if cumulativeTouched > 0 && activeCommit != unionBaseCommit {
+			cumulativeTouched, err = gitDiffNameOnlyCount(ctx, repoPath, unionBaseCommit, headCommit)
+			if err != nil {
+				return DeltaResult{FallbackReason: DeltaFallbackBaselineMissing}
+			}
+		}
+	} else {
+		delta, err = DiffDelta(ctx, repoPath, unionBaseCommit, headCommit)
+		if err != nil {
+			return DeltaResult{FallbackReason: DeltaFallbackBaselineMissing}
+		}
+		if activeCommit != unionBaseCommit {
+			sinceActive, err := DiffDelta(ctx, repoPath, activeCommit, headCommit)
+			if err != nil {
+				return DeltaResult{FallbackReason: DeltaFallbackBaselineMissing}
+			}
+			delta.DeletedRelativePaths = sortUniquePaths(append(delta.DeletedRelativePaths, sinceActive.DeletedRelativePaths...))
+		}
+		cumulativeTouched = len(delta.ChangedFileTargets) + len(delta.DeletedRelativePaths)
 	}
-	touched := len(delta.ChangedFileTargets) + len(delta.DeletedRelativePaths)
-	if touched == 0 {
+	if cumulativeTouched == 0 {
 		delta.Delta = true
 		delta.BaselineCommitSHA = activeCommit
 		delta.UnionBaseCommitSHA = unionBaseCommit
@@ -91,8 +139,8 @@ func ResolveDelta(
 	if err != nil {
 		return DeltaResult{FallbackReason: DeltaFallbackBaselineMissing}
 	}
-	ratio := float64(touched) / float64(max(baseFiles, 1))
-	if float64(touched) >= deltaGrowthValveRatio*float64(baseFiles) {
+	ratio := float64(cumulativeTouched) / float64(max(baseFiles, 1))
+	if float64(cumulativeTouched) >= deltaGrowthValveRatio*float64(baseFiles) {
 		return DeltaResult{
 			BaseTouchedRatio: ratio,
 			FallbackReason:   DeltaFallbackDeltaExceedsBaseHalf,
@@ -188,6 +236,20 @@ func NormalizeDeltaRelativePath(p string) string {
 func commitExists(ctx context.Context, repoPath, commit string) bool {
 	_, err := runGit(ctx, repoPath, Credentials{}, "cat-file", "-e", commit+"^{commit}")
 	return err == nil
+}
+
+func gitDiffNameOnlyCount(ctx context.Context, repoPath, oldRef, newRef string) (int, error) {
+	out, err := runGit(ctx, repoPath, Credentials{}, "diff", "--name-only", "-z", oldRef, newRef)
+	if err != nil {
+		return 0, err
+	}
+	count := 0
+	for _, p := range strings.Split(out, "\x00") {
+		if NormalizeDeltaRelativePath(p) != "" {
+			count++
+		}
+	}
+	return count, nil
 }
 
 func gitTreeFileCount(ctx context.Context, repoPath, commit string) (int, error) {

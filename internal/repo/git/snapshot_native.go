@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -39,10 +40,11 @@ type NativeRepositorySnapshotter struct {
 	// EmitDataflow opts the per-file parser into emitting value-flow buckets
 	// (dataflow_functions, taint_findings, interproc_findings). Off by default;
 	// the snapshot payload is byte-identical when off.
-	EmitDataflow bool
-	Tracer       trace.Tracer
-	Instruments  *telemetry.Instruments
-	Logger       *slog.Logger
+	EmitDataflow    bool
+	PreScanCacheDir string
+	Tracer          trace.Tracer
+	Instruments     *telemetry.Instruments
+	Logger          *slog.Logger
 }
 
 // SnapshotRepository builds one native repository snapshot for the selected repo.
@@ -83,7 +85,9 @@ func (s NativeRepositorySnapshotter) SnapshotRepository(
 		return RepositorySnapshot{}, err
 	}
 	fileSet := fullFileSet
-	if len(repository.FileTargets) > 0 {
+	if len(repository.FileTargets) == 0 {
+		fileSet.Files = slices.Clone(fullFileSet.Files)
+	} else {
 		// Deliberately a throwaway stats value rather than &discoveryStats. The
 		// full discovery above already walked this tree and counted every
 		// generated file it skipped, and a delta target is a changed file in
@@ -166,6 +170,7 @@ func (s NativeRepositorySnapshotter) SnapshotRepository(
 		TerraformStateCandidates: tfstateCandidates,
 		OversizeSkippedFiles:     oversizeFiles,
 		Delta:                    repository.Delta,
+		DeltaIncremental:         repository.DeltaIncremental,
 		DeltaRelativePaths:       deltaRelativePaths,
 		DeletedRelativePaths:     deltaDeletedRelativePaths,
 		DeltaBaselineCommitSHA:   repository.DeltaBaselineCommitSHA,
@@ -176,7 +181,7 @@ func (s NativeRepositorySnapshotter) SnapshotRepository(
 		PreparseIdentity:         repository.PreparseIdentity,
 	}
 	commitSHA := repository.SourceCommitSHA
-	if commitSHA == "" {
+	if commitSHA == "" && (!repository.Delta || strings.TrimSpace(repository.DeltaBaselineCommitSHA) != "") {
 		// Filesystem managed-copy mode may carry only the commit identity bound
 		// around copyRepositoryTree by syncFilesystemRepositories. Re-reading the
 		// source checkout here is racy: it may have changed after the managed bytes
@@ -225,48 +230,28 @@ func (s NativeRepositorySnapshotter) SnapshotRepository(
 	// changed targets, so deriving from parse output would silently drop
 	// ImportsMap entries for every unchanged derive-eligible file. See
 	// partitionPreScanFilesForDerive's doc comment.
-	deriveImportsMapFromParse := len(repository.FileTargets) == 0
+	deriveImportsMapFromParse := !repository.Delta && len(repository.FileTargets) == 0
 	legacyPreScanFiles, deriveEligiblePreScanFiles := partitionPreScanFilesForDerive(
 		preScanFileSet.Files, registry, deriveImportsMapFromParse,
 	)
 
-	preScanStartedAt := time.Now()
-	importsMap, preScanFileStats, preScanSkips, err := engine.PreScanRepositoryPathsSkippingOversizeStats(
+	preScanCache, importsMap, goPackageTargets, err := s.runPreScanStages(
+		ctx,
+		engine,
 		repoPath,
-		discovery.FilePaths(legacyPreScanFiles),
-		effectiveSnapshotParseWorkers(s.ParseWorkers),
+		commitSHA,
+		repository,
+		fullFileSet,
+		&parserFileSet,
+		&preScanFileSet,
+		legacyPreScanFiles,
+		deriveEligiblePreScanFiles,
+		&snapshot,
+		&discoveryStats,
 	)
 	if err != nil {
-		return RepositorySnapshot{}, fmt.Errorf("pre-scan repository imports for %q: %w", repoPath, err)
+		return RepositorySnapshot{}, err
 	}
-	// #8986: a file that grew past the read cap after discovery is skipped like
-	// an oversize file, not a failure of the whole snapshot.
-	parserFileSet.Files = s.skipPreScanGrownFiles(ctx, fullFileSet.RepoRoot, preScanSkips, parserFileSet.Files, &snapshot, &discoveryStats)
-	preScanFileSet.Files = withoutPreScanSkips(preScanFileSet.Files, preScanSkips)
-	// Capture the stage end time before building the per-language summary:
-	// preScanLanguageSummary records one histogram sample per pre-scanned file,
-	// and that recording cost must not be attributed to the pre_scan stage
-	// duration itself (#4767).
-	preScanEndedAt := time.Now()
-	preScanSummary := preScanLanguageSummary(ctx, s, preScanFileStats)
-	s.recordSnapshotStageAt(
-		ctx, repoPath, telemetry.SnapshotStagePreScan, preScanStartedAt, preScanEndedAt,
-		slog.Int("file_count", len(legacyPreScanFiles)),
-		slog.Int("import_symbol_count", len(importsMap)),
-		slog.Int("pre_scan_workers", effectiveSnapshotParseWorkers(s.ParseWorkers)),
-		slog.Int("derive_from_parse_file_count", len(deriveEligiblePreScanFiles)),
-		slog.Any("language_prescan_summary", preScanSummary),
-	)
-	goPackageSemanticPreScanStartedAt := time.Now()
-	goPackageTargets, err := engine.PreScanGoPackageSemanticRoots(repoPath, preScanFileSet.FilePaths())
-	if err != nil {
-		return RepositorySnapshot{}, fmt.Errorf("pre-scan go package interface params for %q: %w", repoPath, err)
-	}
-	s.recordSnapshotStage(
-		ctx, repoPath, telemetry.SnapshotStageGoPackageSemanticPreScan, goPackageSemanticPreScanStartedAt,
-		slog.Int("file_count", len(preScanFileSet.Files)),
-		slog.Int("go_package_target_count", len(goPackageTargets)),
-	)
 
 	repoMetadata, err := repositoryidentity.MetadataFor(
 		filepath.Base(repoPath),
@@ -314,6 +299,7 @@ func (s NativeRepositorySnapshotter) SnapshotRepository(
 		// PreScanRepositoryPathsWithWorkers already sorted each path list.
 		finalizeDerivedPreScanImportsMap(importsMap)
 	}
+	preScanCache.recordDerivedImportsAndSave(ctx, s.Logger, deriveEligiblePreScanFiles, importsMap)
 	snapshot.ImportsMap = importsMap
 
 	collectComposerRuntimeSnapshot(repoPath, fileSet, parsedFiles, &snapshot)
