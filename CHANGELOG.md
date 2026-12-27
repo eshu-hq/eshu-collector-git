@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Bump `eshu-parser` to `v0.2.0` (transitive `eshu-sdk/terraformschema v0.1.0`) for full OpenTofu/HCL parity: `.tofu`, `.tofu.json`, and `.tf.json` files are discovered and parsed end to end, and `ephemeral` resources, write-only `_wo` and schema-backed sensitive redaction, OpenTofu `encryption {}`, `lifecycle { enabled = ... }`, structured resource attributes, and modern backends (`s3` `use_lockfile`, `gcs`, `azurerm`, `remote`, `cloud`) flow into emitted `file` facts (#8).
+- Wire `gcs` (`gs://<bucket>/<object>`), `azurerm` (`azurerm://<storage_account_name>/<container_name>/<key>`), and `remote`/`cloud` (`tfe://<hostname>/<organization>/<workspace>`) backend candidate derivation, seeds, filters, and Terragrunt resolution in `internal/tfstate`, matching `eshu-collector-terraform-state v0.2.0` locators (#8).
+
 ## [0.2.1] - 2026-12-27
 
 ### Fixed

@@ -10,13 +10,19 @@ func normalizedBackendFilters(filters []DiscoveryBackendFilter) []DiscoveryBacke
 	seen := map[DiscoveryBackendFilter]struct{}{}
 	for _, filter := range filters {
 		item := DiscoveryBackendFilter{
-			TargetScopeID: strings.TrimSpace(filter.TargetScopeID),
-			BackendKind:   BackendKind(strings.ToLower(strings.TrimSpace(string(filter.BackendKind)))),
-			Bucket:        strings.TrimSpace(filter.Bucket),
-			Key:           strings.Trim(strings.TrimSpace(filter.Key), "/"),
-			Region:        strings.ToLower(strings.TrimSpace(filter.Region)),
+			TargetScopeID:      strings.TrimSpace(filter.TargetScopeID),
+			BackendKind:        normalizeBackendKind(string(filter.BackendKind)),
+			Bucket:             strings.TrimSpace(filter.Bucket),
+			Key:                strings.Trim(strings.TrimSpace(filter.Key), "/"),
+			Prefix:             strings.TrimLeft(strings.TrimSpace(filter.Prefix), "/"),
+			Region:             strings.ToLower(strings.TrimSpace(filter.Region)),
+			StorageAccountName: strings.TrimSpace(filter.StorageAccountName),
+			ContainerName:      strings.TrimSpace(filter.ContainerName),
+			Hostname:           strings.ToLower(strings.TrimSpace(filter.Hostname)),
+			Organization:       strings.TrimSpace(filter.Organization),
+			Workspace:          strings.TrimSpace(filter.Workspace),
 		}
-		if item.TargetScopeID == "" && item.BackendKind == "" && item.Bucket == "" && item.Key == "" && item.Region == "" {
+		if item == (DiscoveryBackendFilter{}) {
 			continue
 		}
 		if _, ok := seen[item]; ok {

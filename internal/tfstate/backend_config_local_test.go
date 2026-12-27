@@ -208,14 +208,16 @@ func TestEvaluateBackendConfigWarnsOnUnresolvedLocalBackendPath(t *testing.T) {
 
 // TestEvaluateBackendConfigOtherBackendKindsProduceNoCandidateOrWarning is the
 // audit-completion guard from issue #5594: every Terraform backend kind Eshu
-// does not model (gcs, azurerm, remote, http) must fall through to the
-// pre-existing silent-zero behavior — no candidate, no warning — the same
-// way BackendLocal used to before this fix, rather than crash or
-// misclassify.
+// does not model (http, consul) must fall through to the pre-existing
+// silent-zero behavior — no candidate, no warning — the same way
+// BackendLocal used to before this fix, rather than crash or misclassify.
+// The gcs, azurerm, and remote/cloud kinds are modeled since parser
+// v0.2.0 (see backend_config_modern_test.go); with no attributes present
+// they also produce no candidate or warning.
 func TestEvaluateBackendConfigOtherBackendKindsProduceNoCandidateOrWarning(t *testing.T) {
 	t.Parallel()
 
-	for _, kind := range []string{"gcs", "azurerm", "remote", "http"} {
+	for _, kind := range []string{"gcs", "azurerm", "remote", "cloud", "http", "consul"} {
 		kind := kind
 		t.Run(kind, func(t *testing.T) {
 			t.Parallel()

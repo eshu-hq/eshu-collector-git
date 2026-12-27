@@ -12,7 +12,8 @@ import (
 // remote_state row into a DiscoveryCandidate with the underlying backend kind.
 // The Terragrunt indirection is config-time only; downstream discovery,
 // candidate validation, source readers, and fact persistence all see the
-// resolved backend (s3 or local) and never the synthetic "terragrunt" kind.
+// resolved backend (s3, gcs, azurerm, remote, or local) and never the
+// synthetic "terragrunt" kind.
 //
 // repoLocalPath is the absolute filesystem root the repository is checked
 // out under, sourced from the repository fact's local_path. It is required
@@ -23,7 +24,8 @@ import (
 //
 // The function returns ok=false when:
 //   - repoID is blank
-//   - the row's backend_kind is unsupported (anything other than s3 or local)
+//   - the row's backend_kind is unsupported (anything other than s3, gcs,
+//     azurerm, remote/cloud, or local)
 //   - a required attribute is missing or marked non-literal
 //   - the resulting locator would violate the discovery exact-source contract
 //     (relative local paths, prefix-only S3 keys, dynamic expressions)
@@ -38,12 +40,14 @@ func TerragruntRemoteStateCandidate(repoID, repoLocalPath string, row map[string
 	if repoID == "" {
 		return DiscoveryCandidate{}, false
 	}
-	backendKind := strings.TrimSpace(stringAttr(row, "backend_kind", "name"))
+	backendKind := normalizeBackendKind(stringAttr(row, "backend_kind", "name"))
 	switch backendKind {
-	case string(BackendS3):
+	case BackendS3:
 		return terragruntRemoteStateS3Candidate(repoID, row)
-	case string(BackendLocal):
+	case BackendLocal:
 		return terragruntRemoteStateLocalCandidate(repoID, repoLocalPath, row)
+	case BackendGCS, BackendAzureRM, BackendRemote:
+		return terragruntRemoteStateModernCandidate(repoID, backendKind, row)
 	default:
 		return DiscoveryCandidate{}, false
 	}
@@ -163,6 +167,75 @@ func isExactRowAttribute(row map[string]any, name string, value string) bool {
 		return strings.EqualFold(strings.TrimSpace(literal), "true") && isExactRowValue(value)
 	default:
 		return false
+	}
+}
+
+// terragruntRemoteStateModernCandidate resolves gcs, azurerm, and
+// remote/cloud Terragrunt rows using the same exact-literal rules and
+// locator shapes as EvaluateBackendConfig.
+func terragruntRemoteStateModernCandidate(repoID string, kind BackendKind, row map[string]any) (DiscoveryCandidate, bool) {
+	switch kind {
+	case BackendGCS:
+		bucket := strings.TrimSpace(stringAttr(row, "bucket"))
+		if !isExactRowAttribute(row, "bucket", bucket) || strings.Contains(bucket, "/") {
+			return DiscoveryCandidate{}, false
+		}
+		prefix := exactOptionalRow(row, "prefix")
+		if strings.TrimSpace(stringAttr(row, "prefix")) != "" && prefix == "" {
+			return DiscoveryCandidate{}, false
+		}
+		return DiscoveryCandidate{
+			State:  StateKey{BackendKind: BackendGCS, Locator: "gs://" + bucket + "/" + gcsStateObject(prefix)},
+			Source: DiscoveryCandidateSourceGraph,
+			RepoID: repoID,
+		}, true
+	case BackendAzureRM:
+		account := strings.TrimSpace(stringAttr(row, "storage_account_name"))
+		container := strings.TrimSpace(stringAttr(row, "container_name"))
+		rawKey := strings.TrimSpace(stringAttr(row, "key"))
+		key := strings.TrimLeft(rawKey, "/")
+		if !isExactRowAttribute(row, "storage_account_name", account) ||
+			!isExactRowAttribute(row, "container_name", container) ||
+			!isExactRowAttribute(row, "key", rawKey) || key == "" ||
+			!isValidAzureStorageAccount(account) || strings.Contains(container, "/") ||
+			strings.HasSuffix(key, "/") || strings.HasSuffix(strings.ToLower(key), ".tflock") {
+			return DiscoveryCandidate{}, false
+		}
+		return DiscoveryCandidate{
+			State:  StateKey{BackendKind: BackendAzureRM, Locator: "azurerm://" + account + "/" + container + "/" + key},
+			Source: DiscoveryCandidateSourceGraph,
+			RepoID: repoID,
+		}, true
+	case BackendRemote:
+		if strings.TrimSpace(stringAttr(row, "workspace_prefix")) != "" {
+			return DiscoveryCandidate{}, false
+		}
+		organization := strings.TrimSpace(stringAttr(row, "organization"))
+		workspace := strings.TrimSpace(stringAttr(row, "workspace"))
+		if !isExactRowAttribute(row, "organization", organization) ||
+			!isExactRowAttribute(row, "workspace", workspace) ||
+			strings.Contains(organization, "/") || strings.Contains(workspace, "/") {
+			return DiscoveryCandidate{}, false
+		}
+		hostname := exactOptionalRow(row, "hostname")
+		if strings.TrimSpace(stringAttr(row, "hostname")) != "" && hostname == "" {
+			return DiscoveryCandidate{}, false
+		}
+		if hostname == "" {
+			hostname = DefaultTFEHostname
+		}
+		hostname = strings.ToLower(hostname)
+		if !isValidTFEHostname(hostname) {
+			return DiscoveryCandidate{}, false
+		}
+		return DiscoveryCandidate{
+			State:    StateKey{BackendKind: BackendRemote, Locator: "tfe://" + hostname + "/" + organization + "/" + workspace},
+			Source:   DiscoveryCandidateSourceGraph,
+			RepoID:   repoID,
+			Hostname: hostname,
+		}, true
+	default:
+		return DiscoveryCandidate{}, false
 	}
 }
 

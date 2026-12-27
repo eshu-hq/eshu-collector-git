@@ -286,7 +286,7 @@ func manifestKindForBase(base, relativePath string) manifestKind {
 		kind = manifestSwiftPackage
 	case base == "build.properties" && (relativePath == "project/build.properties" || strings.HasSuffix(relativePath, "/project/build.properties")):
 		kind = manifestSbtBuildProperties
-	case strings.HasSuffix(base, ".tf"):
+	case isTerraformManifestName(base):
 		kind = manifestTerraform
 	case base == "terragrunt.hcl":
 		kind = manifestTerragrunt
@@ -338,6 +338,21 @@ func IsInDependencyDir(relativePath string) bool {
 func IsIACManifestPath(relativePath string) bool {
 	switch manifestKindForPath(relativePath) {
 	case manifestTerraform, manifestTerragrunt, manifestHelmChart, manifestAnsible, manifestPacker:
+		return true
+	default:
+		return false
+	}
+}
+
+// isTerraformManifestName reports whether a base name is a Terraform or
+// OpenTofu source file. It mirrors parser v0.2.0's HCL registry: native
+// syntax (.tf, .tofu) and JSON syntax (.tf.json, .tofu.json) dispatched
+// by path, all matched case-insensitively like the registry.
+func isTerraformManifestName(base string) bool {
+	lower := strings.ToLower(base)
+	switch {
+	case strings.HasSuffix(lower, ".tf"), strings.HasSuffix(lower, ".tofu"),
+		strings.HasSuffix(lower, ".tf.json"), strings.HasSuffix(lower, ".tofu.json"):
 		return true
 	default:
 		return false

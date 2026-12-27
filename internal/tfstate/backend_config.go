@@ -100,21 +100,27 @@ func EvaluateBackendConfig(repoID string, contextValue BackendConfigContext) Bac
 }
 
 // backendConfigCandidate dispatches to the per-backend-kind candidate
-// derivation. Every Terraform backend kind Eshu does not model here (gcs,
-// azurerm, remote, http, ...) falls through to the default case: no candidate
-// and no warning, the same silent-zero behavior BackendLocal had before issue
-// #5594.
+// derivation. Every Terraform backend kind Eshu does not model here
+// (http, ...) falls through to the default case: no candidate and no
+// warning, the same silent-zero behavior BackendLocal had before issue
+// #5594. The "cloud" block normalizes to BackendRemote.
 func backendConfigCandidate(
 	repoID string,
 	backend map[string]any,
 	resolution backendResolutionContext,
 	repoLocalPath string,
 ) (DiscoveryCandidate, bool) {
-	switch strings.TrimSpace(backendStringValue(backend, "backend_kind", "name")) {
-	case string(BackendS3):
+	switch normalizeBackendKind(backendStringValue(backend, "backend_kind", "name")) {
+	case BackendS3:
 		return backendConfigS3Candidate(repoID, backend, resolution, repoLocalPath)
-	case string(BackendLocal):
+	case BackendLocal:
 		return backendConfigLocalCandidate(repoID, backend, resolution, repoLocalPath)
+	case BackendGCS:
+		return backendConfigGCSCandidate(repoID, backend, resolution, repoLocalPath)
+	case BackendAzureRM:
+		return backendConfigAzureRMCandidate(repoID, backend, resolution, repoLocalPath)
+	case BackendRemote:
+		return backendConfigRemoteCandidate(repoID, backend, resolution, repoLocalPath)
 	default:
 		return DiscoveryCandidate{}, false
 	}
@@ -204,11 +210,17 @@ func backendExpressionWarnings(
 	backend map[string]any,
 	resolution backendResolutionContext,
 ) []BackendExpressionWarning {
-	switch strings.TrimSpace(backendStringValue(backend, "backend_kind", "name")) {
-	case string(BackendS3):
+	switch normalizeBackendKind(backendStringValue(backend, "backend_kind", "name")) {
+	case BackendS3:
 		return backendConfigS3ExpressionWarnings(repoID, backend, resolution)
-	case string(BackendLocal):
+	case BackendLocal:
 		return backendConfigLocalExpressionWarnings(repoID, backend, resolution)
+	case BackendGCS:
+		return backendConfigGCSExpressionWarnings(repoID, backend, resolution)
+	case BackendAzureRM:
+		return backendConfigAzureRMExpressionWarnings(repoID, backend, resolution)
+	case BackendRemote:
+		return backendConfigRemoteExpressionWarnings(repoID, backend, resolution)
 	default:
 		return nil
 	}

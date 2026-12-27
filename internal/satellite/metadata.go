@@ -19,7 +19,7 @@ const (
 	DefaultVersion = "0.2.1"
 	// DefaultParserVersion is the fallback parser module version when build
 	// info is unavailable (for example under `go test`).
-	DefaultParserVersion = "v0.1.0"
+	DefaultParserVersion = "v0.2.0"
 	// ParserModulePath is the pinned Go module path of eshu-parser.
 	ParserModulePath = "github.com/eshu-hq/eshu-parser"
 )

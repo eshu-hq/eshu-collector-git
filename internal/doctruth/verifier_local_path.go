@@ -118,7 +118,7 @@ func looksLikeRepoPathClaim(cleaned string) bool {
 		return true
 	}
 	switch strings.ToLower(path.Ext(cleaned)) {
-	case ".tf", ".tfvars", ".hcl", ".yaml", ".yml", ".json", ".toml":
+	case ".tf", ".tofu", ".tfvars", ".hcl", ".yaml", ".yml", ".json", ".toml":
 		return true
 	default:
 		return false
