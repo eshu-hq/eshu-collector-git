@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-27
+
+### Changed
+
+- Emit `codeprovenance.MethodCompilerTypeCheck` (from `eshu-sdk/runtimecontract v0.2.0`) on pure-Go `go/types` exact resolution calls so core reducer provenance distinguishes compiler type-check resolution from SCIP and heuristic call sites (#15).
+
 ## [0.3.0] - 2026-12-27
 
 ### Changed

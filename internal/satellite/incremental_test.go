@@ -74,8 +74,8 @@ func findRepositoryFactPayload(t *testing.T, facts []collector.Fact) map[string]
 func TestDecodeRequestConfigDeltaIncremental(t *testing.T) {
 	t.Parallel()
 
-	if got := Version(); got != "0.3.0" {
-		t.Fatalf("Version() = %q, want 0.3.0", got)
+	if got := Version(); got != "0.3.1" {
+		t.Fatalf("Version() = %q, want 0.3.1", got)
 	}
 
 	cfgDefault, err := DecodeRequestConfig(map[string]any{"repo_path": "/tmp/r"})
