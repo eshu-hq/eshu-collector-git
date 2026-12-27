@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/exactutil"
+	"github.com/eshu-hq/eshu-sdk/runtimecontract/codeprovenance"
 )
 
 type pkgGroup struct {
@@ -322,7 +323,7 @@ func emitFileEdges(
 			"callee_name":       calleeName,
 			"ref_line":          refLine,
 			"relationship_type": relationship,
-			"resolution_method": "declared",
+			"resolution_method": codeprovenance.MethodCompilerTypeCheck,
 		}
 		if edgeSet.Add(edge) {
 			if relationship == "CALLS" {

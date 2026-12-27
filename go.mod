@@ -7,7 +7,7 @@ require (
 	github.com/eshu-hq/eshu-sdk/collector v0.4.0
 	github.com/eshu-hq/eshu-sdk/factschema v0.2.0
 	github.com/eshu-hq/eshu-sdk/parsercontract v0.1.0
-	github.com/eshu-hq/eshu-sdk/runtimecontract v0.1.0
+	github.com/eshu-hq/eshu-sdk/runtimecontract v0.2.0
 	github.com/hashicorp/hcl/v2 v2.24.0
 	github.com/scip-code/scip/bindings/go/scip v0.7.0
 	go.opentelemetry.io/otel v1.48.0

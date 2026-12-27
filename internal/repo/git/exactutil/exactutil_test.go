@@ -17,20 +17,20 @@ func TestAppendEdgeDedupKeepsFirstResolutionMethod(t *testing.T) {
 	if !AppendEdge(parsed, scipEdge) {
 		t.Fatal("first edge not appended")
 	}
-	declaredEdge := map[string]any{
+	compilerEdge := map[string]any{
 		"caller_file": "/repo/a.go", "caller_line": 3,
 		"callee_file": "/repo/a.go", "callee_line": 1,
 		"callee_name": "hello", "ref_line": 4,
-		"relationship_type": "CALLS", "resolution_method": "declared",
+		"relationship_type": "CALLS", "resolution_method": "compiler_type_check",
 	}
-	if AppendEdge(parsed, declaredEdge) {
-		t.Fatal("duplicate declared edge appended over scip edge")
+	if AppendEdge(parsed, compilerEdge) {
+		t.Fatal("duplicate compiler_type_check edge appended over scip edge")
 	}
 	refEdge := map[string]any{
 		"caller_file": "/repo/a.go", "caller_line": 3,
 		"callee_file": "/repo/a.go", "callee_line": 1,
 		"callee_name": "hello", "ref_line": 4,
-		"relationship_type": "REFERENCES", "resolution_method": "declared",
+		"relationship_type": "REFERENCES", "resolution_method": "compiler_type_check",
 	}
 	if !AppendEdge(parsed, refEdge) {
 		t.Fatal("REFERENCES edge on same line must not collide with CALLS")
