@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-27
+
+### Fixed
+
+- Deduplicate `documentation_claim_candidate` envelopes by `ClaimCandidateStableID` inside `doctruth.Extractor.Extract` (keeping the first line occurrence) so claims repeated across lines in a Markdown section never emit conflicting duplicate stable keys with differing `claim_line` metadata.
+- Deduplicate `content.EntityRecord` entries by `EntityID` inside `content/shape.Materialize` (keeping the first canonical occurrence) so line-independent collapsed manifest dependency IDs never emit conflicting duplicate `content_entity` stable keys with differing `start_line`/`end_line`.
+- Route durable `file` fact emission in `internal/repo/git/fact_builder.go` through `ParserFileFactEnvelope` so all 12 parser-private `*_runtime_evidence` keys (including `cabal_runtime_evidence`) are stripped before emission (#9).
+
 ## [0.1.0] - 2026-12-26
 
 ### Added
