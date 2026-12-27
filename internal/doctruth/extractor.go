@@ -194,11 +194,17 @@ func (e *Extractor) Extract(ctx context.Context, section SectionInput) (Result, 
 		envelopes = append(envelopes, envelope)
 	}
 
+	seenClaims := make(map[string]struct{}, len(section.ClaimHints))
 	for _, hint := range section.ClaimHints {
 		claim, status, suppressionOutcome := e.claimCandidate(section, hint, mentionByKey)
 		switch status {
 		case docs.MentionResolutionExact:
-			envelope, err := e.envelope(section, docs.ClaimCandidateFactKind, docs.ClaimCandidateStableID(claim), claim)
+			stableKey := docs.ClaimCandidateStableID(claim)
+			if _, dup := seenClaims[stableKey]; dup {
+				continue
+			}
+			seenClaims[stableKey] = struct{}{}
+			envelope, err := e.envelope(section, docs.ClaimCandidateFactKind, stableKey, claim)
 			if err != nil {
 				return Result{}, err
 			}

@@ -210,14 +210,20 @@ func materializeEntities(repoID string, path string, file File) ([]content.Entit
 	})
 
 	entities := make([]content.EntityRecord, 0, len(indexedItems))
+	seenEntityIDs := make(map[string]struct{}, len(indexedItems))
 	for index, indexed := range indexedItems {
 		startLine := indexed.lineNumber()
 		endLine := entityEndLine(indexedItems, index, file.Body, startLine)
 		sourceCache := entitySourceCache(indexed.label, indexed.item, file.Body, startLine, endLine)
 		metadata := cloneAnyMap(indexed.item.Metadata)
 		sourceCache, metadata = limitEntitySourceCache(indexed.label, indexed.item.ArtifactType, sourceCache, metadata)
+		entityID := content.CanonicalEntityIDWithMetadata(repoID, path, indexed.label, indexed.item.Name, startLine, metadata)
+		if _, dup := seenEntityIDs[entityID]; dup {
+			continue
+		}
+		seenEntityIDs[entityID] = struct{}{}
 		entities = append(entities, content.EntityRecord{
-			EntityID:        content.CanonicalEntityIDWithMetadata(repoID, path, indexed.label, indexed.item.Name, startLine, metadata),
+			EntityID:        entityID,
 			Path:            path,
 			EntityType:      indexed.label,
 			EntityName:      indexed.item.Name,
