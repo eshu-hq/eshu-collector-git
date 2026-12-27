@@ -141,7 +141,7 @@ func streamFacts(
 
 	sourceRevisions := commitSHAByRelativePath(repoPath, snapshot)
 	for i, fileData := range snapshot.FileData {
-		w.Send(gitcontent.FileFactEnvelope(repoPath, repo.ID, scopeID, generationID, observedAt, fileData, isDependency))
+		w.Send(ParserFileFactEnvelope(repoPath, repo.ID, scopeID, generationID, observedAt, fileData, isDependency))
 		relativePath := model.RepositoryRelativePath(repoPath, model.PayloadPath(fileData, "path"))
 		observability.EmitObservabilityFactsForFile(w, repoPath, repo.ID, scopeID, generationID, observedAt, fileData, sourceRevisions[relativePath])
 		snapshot.FileData[i] = nil
