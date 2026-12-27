@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/exactutil"
+	"github.com/eshu-hq/eshu-sdk/runtimecontract/codeprovenance"
 )
 
 func implementsSafe(typ types.Type, iface *types.Interface) (result bool) {
@@ -88,8 +89,8 @@ func (a *implApplier) apply(concreteParsed map[string]any, concreteBucket string
 	if exactutil.AppendUnique(concreteItem, "implemented_interfaces", ifaceName) {
 		a.count++
 	}
-	if exactutil.PayloadString(concreteItem, "implemented_interfaces_resolution_method") != "scip" {
-		concreteItem["implemented_interfaces_resolution_method"] = "declared"
+	if exactutil.PayloadString(concreteItem, "implemented_interfaces_resolution_method") != codeprovenance.MethodSCIP {
+		concreteItem["implemented_interfaces_resolution_method"] = codeprovenance.MethodCompilerTypeCheck
 	}
 }
 

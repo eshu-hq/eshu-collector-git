@@ -138,8 +138,8 @@ func TestRunCleanRepoExactCoverage(t *testing.T) {
 	if got := exactutil.StringList(dog["implemented_interfaces"]); !hasString(got, "Speaker") {
 		t.Fatalf("implemented_interfaces = %v, want Speaker", got)
 	}
-	if got := exactutil.PayloadString(dog, "implemented_interfaces_resolution_method"); got != "declared" {
-		t.Fatalf("implements method = %q, want declared", got)
+	if got := exactutil.PayloadString(dog, "implemented_interfaces_resolution_method"); got != "compiler_type_check" {
+		t.Fatalf("implements method = %q, want compiler_type_check", got)
 	}
 	if dog["exact_resolution_covered"] != true ||
 		exactutil.PayloadString(dog, "exact_resolution_source") != "go_types" {
@@ -151,8 +151,8 @@ func TestRunCleanRepoExactCoverage(t *testing.T) {
 	}
 	foundCall := false
 	for _, edge := range exactutil.Edges(parsed) {
-		if exactutil.PayloadString(edge, "resolution_method") != "declared" {
-			t.Fatalf("go/types edge resolution_method = %v, want declared", edge)
+		if exactutil.PayloadString(edge, "resolution_method") != "compiler_type_check" {
+			t.Fatalf("go/types edge resolution_method = %v, want compiler_type_check", edge)
 		}
 		if exactutil.PayloadString(edge, "callee_name") == "sound" &&
 			exactutil.PayloadString(edge, "relationship_type") == "CALLS" {
@@ -160,7 +160,7 @@ func TestRunCleanRepoExactCoverage(t *testing.T) {
 		}
 	}
 	if !foundCall {
-		t.Fatalf("no declared CALLS edge to sound in %v", exactutil.Edges(parsed))
+		t.Fatalf("no compiler_type_check CALLS edge to sound in %v", exactutil.Edges(parsed))
 	}
 }
 

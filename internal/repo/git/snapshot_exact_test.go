@@ -104,23 +104,23 @@ func main() {
 	if !containsExact(metadataStrings(english, "implemented_interfaces"), "Greeter") {
 		t.Fatalf("English implemented_interfaces = %v, want Greeter", english.Metadata)
 	}
-	if got, _ := english.Metadata["implemented_interfaces_resolution_method"].(string); got != "declared" {
-		t.Fatalf("implements method = %q, want declared", got)
+	if got, _ := english.Metadata["implemented_interfaces_resolution_method"].(string); got != "compiler_type_check" {
+		t.Fatalf("implements method = %q, want compiler_type_check", got)
 	}
 	greet := exactEntity(snapshot.ContentEntities, "Function", "Greet")
 	if greet == nil || !containsExact(metadataStrings(greet, "dead_code_root_kinds"), "go.interface_method_implementation") {
 		t.Fatalf("Greet entity = %+v, want interface method root", greet)
 	}
-	foundDeclaredCall := false
+	foundCompilerCall := false
 	for _, fileData := range snapshot.FileData {
 		edges, _ := fileData["function_calls_scip"].([]map[string]any)
 		for _, edge := range edges {
 			if name, _ := edge["callee_name"].(string); name == "hello" {
-				if method, _ := edge["resolution_method"].(string); method != "declared" {
-					t.Fatalf("hello edge resolution_method = %q, want declared (%v)", method, edge)
+				if method, _ := edge["resolution_method"].(string); method != "compiler_type_check" {
+					t.Fatalf("hello edge resolution_method = %q, want compiler_type_check (%v)", method, edge)
 				}
 				if rel, _ := edge["relationship_type"].(string); rel == "CALLS" {
-					foundDeclaredCall = true
+					foundCompilerCall = true
 				}
 			}
 			if method, _ := edge["resolution_method"].(string); method == "scip" {
@@ -128,8 +128,8 @@ func main() {
 			}
 		}
 	}
-	if !foundDeclaredCall {
-		t.Fatal("declared CALLS edge to hello missing from parsed file data")
+	if !foundCompilerCall {
+		t.Fatal("compiler_type_check CALLS edge to hello missing from parsed file data")
 	}
 }
 
@@ -191,8 +191,8 @@ func TestSnapshotPrebuiltSCIPExactResolution(t *testing.T) {
 	for _, fileData := range snapshot.FileData {
 		edges, _ := fileData["function_calls_scip"].([]map[string]any)
 		for _, edge := range edges {
-			if method, _ := edge["resolution_method"].(string); method == "declared" {
-				t.Fatalf("go/types disabled snapshot must not emit declared edges: %v", edge)
+			if method, _ := edge["resolution_method"].(string); method == "compiler_type_check" || method == "declared" {
+				t.Fatalf("go/types disabled snapshot must not emit compiler_type_check/declared edges: %v", edge)
 			}
 			if name, _ := edge["callee_name"].(string); name == "hello" &&
 				edge["resolution_method"] == "scip" && edge["relationship_type"] == "CALLS" {

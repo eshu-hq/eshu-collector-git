@@ -13,7 +13,8 @@ runtime image has no GOROOT — unresolved imports become
 `go_types_incomplete` instead.
 
 Edges ride the existing `function_calls_scip` bucket with
-`resolution_method: "declared"` per Fork 1; a validated prebuilt
+`resolution_method: "compiler_type_check"` (`codeprovenance.MethodCompilerTypeCheck`,
+`runtimecontract/v0.2.0`); a validated prebuilt
 `.scip` artifact covering a file clears only that file's
 `go_types_incomplete` blocker — every dynamic blocker
 (`go_reflection_unresolved`, `go_unsafe_pointer`,
