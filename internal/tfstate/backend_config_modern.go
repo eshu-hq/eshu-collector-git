@@ -12,28 +12,15 @@ import (
 // for the default workspace under the configured prefix.
 const defaultGCSStateObject = "default.tfstate"
 
-// defaultGCSPrefix is Terraform's documented GCS backend prefix default.
-const defaultGCSPrefix = "terraform/state"
-
-// gcsStateObject joins a GCS prefix and key into one exact object. A
-// prefix alone names the default workspace object under it; a key that
-// already ends in .tfstate is the exact object.
-func gcsStateObject(prefix, key string) string {
-	p := strings.Trim(strings.TrimSpace(prefix), "/")
-	k := strings.TrimLeft(strings.TrimSpace(key), "/")
-	switch {
-	case k != "" && p != "":
-		return p + "/" + k
-	case k != "":
-		return k
-	case p != "":
-		if strings.HasSuffix(p, ".tfstate") {
-			return p
-		}
-		return p + "/" + defaultGCSStateObject
-	default:
-		return defaultGCSPrefix + "/" + defaultGCSStateObject
+// gcsStateObject returns the default-workspace object under a GCS
+// prefix. Terraform/OpenTofu defaults prefix to "", so an empty (or
+// slash-only) prefix places state at default.tfstate in the bucket root.
+func gcsStateObject(prefix string) string {
+	trimmed := strings.Trim(strings.TrimSpace(prefix), "/")
+	if trimmed == "" {
+		return defaultGCSStateObject
 	}
+	return trimmed + "/" + defaultGCSStateObject
 }
 
 // joinSeedObject joins a seed prefix and key the way
@@ -105,7 +92,7 @@ func backendConfigGCSCandidate(
 	repoLocalPath string,
 ) (DiscoveryCandidate, bool) {
 	bucket, bucketOK := resolveBackendConfigAttribute(backend, "bucket", resolution)
-	if !bucketOK {
+	if !bucketOK || strings.Contains(bucket, "/") {
 		return DiscoveryCandidate{}, false
 	}
 	prefix := ""
@@ -116,7 +103,7 @@ func backendConfigGCSCandidate(
 		}
 		prefix = resolved
 	}
-	object := gcsStateObject(prefix, "")
+	object := gcsStateObject(prefix)
 	if strings.HasSuffix(object, "/") || strings.HasSuffix(strings.ToLower(object), ".tflock") {
 		return DiscoveryCandidate{}, false
 	}
@@ -145,8 +132,9 @@ func backendConfigAzureRMCandidate(
 	if !accountOK || !containerOK || !keyOK {
 		return DiscoveryCandidate{}, false
 	}
-	if !isValidAzureStorageAccount(account) || strings.HasSuffix(key, "/") ||
-		strings.HasSuffix(strings.ToLower(key), ".tflock") {
+	key = strings.TrimLeft(key, "/")
+	if key == "" || !isValidAzureStorageAccount(account) || strings.Contains(container, "/") ||
+		strings.HasSuffix(key, "/") || strings.HasSuffix(strings.ToLower(key), ".tflock") {
 		return DiscoveryCandidate{}, false
 	}
 	return DiscoveryCandidate{

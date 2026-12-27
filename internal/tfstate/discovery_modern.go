@@ -81,38 +81,51 @@ func candidateFromModernSeed(kind BackendKind, seed DiscoverySeed) (DiscoveryCan
 	switch kind {
 	case BackendGCS:
 		bucket := strings.TrimSpace(seed.Bucket)
-		if bucket == "" {
-			return DiscoveryCandidate{}, fmt.Errorf("gcs bucket must not be blank")
+		if bucket == "" || strings.Contains(bucket, "/") {
+			return DiscoveryCandidate{}, fmt.Errorf("gcs bucket must not be blank or contain /")
 		}
-		object := joinSeedObject(seed.Prefix, seed.Key)
-		if object == "" {
-			return DiscoveryCandidate{}, fmt.Errorf("gcs key must not be blank")
+		var object string
+		if strings.TrimSpace(seed.Key) == "" {
+			if strings.TrimSpace(seed.Prefix) == "" {
+				return DiscoveryCandidate{}, fmt.Errorf("gcs key must not be blank")
+			}
+			object = gcsStateObject(seed.Prefix)
+		} else {
+			object = joinSeedObject(seed.Prefix, seed.Key)
 		}
-		if strings.HasSuffix(object, "/") {
+		if object == "" || strings.HasSuffix(object, "/") ||
+			strings.HasSuffix(strings.ToLower(object), ".tflock") {
 			return DiscoveryCandidate{}, fmt.Errorf("gcs key must name an exact object")
 		}
 		base.State = StateKey{BackendKind: BackendGCS, Locator: "gs://" + bucket + "/" + object, VersionID: versionID}
+		if err := base.Validate(); err != nil {
+			return DiscoveryCandidate{}, err
+		}
 		return base, nil
 	case BackendAzureRM:
+		if strings.TrimSpace(seed.Prefix) != "" {
+			return DiscoveryCandidate{}, fmt.Errorf("azurerm prefix is unsupported; set key to the exact object")
+		}
 		account := strings.TrimSpace(seed.StorageAccountName)
 		if !isValidAzureStorageAccount(account) {
 			return DiscoveryCandidate{}, fmt.Errorf("azurerm storage_account_name must be 3-24 lowercase alphanumeric characters")
 		}
 		container := strings.TrimSpace(seed.ContainerName)
-		if container == "" {
-			return DiscoveryCandidate{}, fmt.Errorf("azurerm container_name must not be blank")
+		if container == "" || strings.Contains(container, "/") {
+			return DiscoveryCandidate{}, fmt.Errorf("azurerm container_name must not be blank or contain /")
 		}
-		object := joinSeedObject(seed.Prefix, seed.Key)
-		if object == "" {
-			return DiscoveryCandidate{}, fmt.Errorf("azurerm key must not be blank")
-		}
-		if strings.HasSuffix(object, "/") {
+		object := strings.TrimLeft(strings.TrimSpace(seed.Key), "/")
+		if object == "" || strings.HasSuffix(object, "/") ||
+			strings.HasSuffix(strings.ToLower(object), ".tflock") {
 			return DiscoveryCandidate{}, fmt.Errorf("azurerm key must name an exact object")
 		}
 		base.State = StateKey{
 			BackendKind: BackendAzureRM,
 			Locator:     "azurerm://" + account + "/" + container + "/" + object,
 			VersionID:   versionID,
+		}
+		if err := base.Validate(); err != nil {
+			return DiscoveryCandidate{}, err
 		}
 		return base, nil
 	case BackendRemote:
@@ -137,6 +150,9 @@ func candidateFromModernSeed(kind BackendKind, seed DiscoverySeed) (DiscoveryCan
 			VersionID:   versionID,
 		}
 		base.Hostname = hostname
+		if err := base.Validate(); err != nil {
+			return DiscoveryCandidate{}, err
+		}
 		return base, nil
 	default:
 		return DiscoveryCandidate{}, fmt.Errorf("kind %q is unsupported", kind)

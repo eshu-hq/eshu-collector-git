@@ -163,6 +163,21 @@ terraform {
   }
 }
 terraform {
+  backend "gcs" {
+    bucket = var.bucket
+    prefix = var.prefix
+  }
+}
+terraform {
+  backend "remote" {
+    hostname     = var.host
+    organization = "acme-org"
+    workspaces {
+      name = "prod-api"
+    }
+  }
+}
+terraform {
   backend "remote" {
     organization = "acme-org"
     workspaces {
@@ -180,8 +195,13 @@ terraform {
 		warnings = append(warnings, warning.BackendKind+"/"+warning.AttributeName)
 	}
 	joined := strings.Join(warnings, ",")
-	if !strings.Contains(joined, "azurerm/storage_account_name") {
-		t.Fatalf("Warnings = %v, want azurerm/storage_account_name", warnings)
+	for _, want := range []string{
+		"azurerm/storage_account_name", "gcs/bucket", "gcs/prefix",
+		"remote/hostname", "remote/workspace_prefix",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("Warnings = %v, want %q", warnings, want)
+		}
 	}
 }
 
@@ -285,5 +305,168 @@ func TestTerragruntModernBackendCandidate(t *testing.T) {
 	}
 	if got, want := candidate.State.BackendKind, tfstate.BackendGCS; got != want {
 		t.Fatalf("BackendKind = %q, want %q", got, want)
+	}
+}
+
+func litRow(kind string, kv map[string]string) map[string]any {
+	row := map[string]any{"backend_kind": kind}
+	for k, v := range kv {
+		row[k] = v
+		row[k+"_is_literal"] = true
+	}
+	return row
+}
+
+func evalOne(t *testing.T, row map[string]any) (string, bool) {
+	t.Helper()
+	r := tfstate.EvaluateBackendConfig("repo", tfstate.BackendConfigContext{Backends: []map[string]any{row}})
+	if len(r.Candidates) == 0 {
+		return "", false
+	}
+	if err := r.Candidates[0].Validate(); err != nil {
+		t.Fatalf("Validate() = %v for %q", err, r.Candidates[0].State.Locator)
+	}
+	return r.Candidates[0].State.Locator, true
+}
+
+func TestGCSDefaultPrefixRegression(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name string
+		kv   map[string]string
+		want string
+	}{
+		{"omitted", map[string]string{"bucket": "bkt"}, "gs://bkt/default.tfstate"},
+		{"empty", map[string]string{"bucket": "bkt", "prefix": ""}, "gs://bkt/default.tfstate"},
+		{"slash", map[string]string{"bucket": "bkt", "prefix": "/"}, "gs://bkt/default.tfstate"},
+		{"slashed", map[string]string{"bucket": "bkt", "prefix": "/apps/api/"}, "gs://bkt/apps/api/default.tfstate"},
+		{"tfstate-suffix", map[string]string{"bucket": "bkt", "prefix": "foo/bar.tfstate"}, "gs://bkt/foo/bar.tfstate/default.tfstate"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got, ok := evalOne(t, litRow("gcs", tc.kv))
+			if !ok || got != tc.want {
+				t.Fatalf("locator = %q ok=%v, want %q", got, ok, tc.want)
+			}
+		})
+	}
+}
+
+func TestModernBackendValidationRegression(t *testing.T) {
+	t.Parallel()
+	az := func(acct, ctr, key string) map[string]any {
+		return litRow("azurerm", map[string]string{"storage_account_name": acct, "container_name": ctr, "key": key})
+	}
+	remote := func(host string) map[string]any {
+		kv := map[string]string{"organization": "acme", "workspace": "prod"}
+		if host != "\x00omit" {
+			kv["hostname"] = host
+		}
+		return litRow("remote", kv)
+	}
+	cases := []struct {
+		name string
+		row  map[string]any
+		want string
+		ok   bool
+	}{
+		{"remote-omitted-host", remote("\x00omit"), "tfe://app.terraform.io/acme/prod", true},
+		{"remote-ssrf-ip", remote("169.254.169.254"), "", false},
+		{"remote-metadata", remote("metadata.google.internal"), "", false},
+		{"remote-userinfo", remote("user:pass@app.terraform.io"), "", false},
+		{"remote-url", remote("https://app.terraform.io/path"), "", false},
+		{"az-uppercase", az("TFStateProd01", "tfstate", "a.tfstate"), "", false},
+		{"az-hyphen", az("tf-state-prod", "tfstate", "a.tfstate"), "", false},
+		{"az-too-short", az("ab", "tfstate", "a.tfstate"), "", false},
+		{"az-too-long", az(strings.Repeat("a", 25), "tfstate", "a.tfstate"), "", false},
+		{"az-leading-slash-key", az("tfstateprod01", "tfstate", "/apps/api/terraform.tfstate"), "azurerm://tfstateprod01/tfstate/apps/api/terraform.tfstate", true},
+		{"az-slash-container", az("tfstateprod01", "a/b", "a.tfstate"), "", false},
+		{"gcs-slash-bucket", litRow("gcs", map[string]string{"bucket": "a/b", "prefix": "x"}), "", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got, ok := evalOne(t, tc.row)
+			if ok != tc.ok || got != tc.want {
+				t.Fatalf("locator = %q ok=%v, want %q ok=%v", got, ok, tc.want, tc.ok)
+			}
+		})
+	}
+}
+
+func resolveSeed(t *testing.T, seed tfstate.DiscoverySeed) (string, error) {
+	t.Helper()
+	cs, err := tfstate.DiscoveryResolver{Config: tfstate.DiscoveryConfig{Seeds: []tfstate.DiscoverySeed{seed}}}.Resolve(t.Context())
+	if err != nil || len(cs) == 0 {
+		return "", err
+	}
+	return cs[0].State.Locator, nil
+}
+
+func TestModernSeedRegression(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name    string
+		seed    tfstate.DiscoverySeed
+		want    string
+		wantErr bool
+	}{
+		{"gcs-prefix-only", tfstate.DiscoverySeed{Kind: tfstate.BackendGCS, Bucket: "b", Prefix: "apps/api"}, "gs://b/apps/api/default.tfstate", false},
+		{"gcs-prefix-slash-key", tfstate.DiscoverySeed{Kind: tfstate.BackendGCS, Bucket: "b", Prefix: "/apps/api/", Key: "/default.tfstate"}, "gs://b/apps/api/default.tfstate", false},
+		{"gcs-both-blank", tfstate.DiscoverySeed{Kind: tfstate.BackendGCS, Bucket: "b"}, "", true},
+		{"gcs-tflock", tfstate.DiscoverySeed{Kind: tfstate.BackendGCS, Bucket: "b", Key: "x.TFLOCK"}, "", true},
+		{"gcs-slash-bucket", tfstate.DiscoverySeed{Kind: tfstate.BackendGCS, Bucket: "a/b", Key: "x.tfstate"}, "", true},
+		{"az-tflock", tfstate.DiscoverySeed{Kind: tfstate.BackendAzureRM, StorageAccountName: "tfstateprod01", ContainerName: "c", Key: "x.Tflock"}, "", true},
+		{"az-with-prefix", tfstate.DiscoverySeed{Kind: tfstate.BackendAzureRM, StorageAccountName: "tfstateprod01", ContainerName: "c", Prefix: "p", Key: "x.tfstate"}, "", true},
+		{"az-leading-slash", tfstate.DiscoverySeed{Kind: tfstate.BackendAzureRM, StorageAccountName: "tfstateprod01", ContainerName: "c", Key: "/apps/api/terraform.tfstate"}, "azurerm://tfstateprod01/c/apps/api/terraform.tfstate", false},
+		{"az-slash-container", tfstate.DiscoverySeed{Kind: tfstate.BackendAzureRM, StorageAccountName: "tfstateprod01", ContainerName: "a/b", Key: "x.tfstate"}, "", true},
+		{"remote-omitted-host", tfstate.DiscoverySeed{Kind: tfstate.BackendRemote, Organization: "acme", Workspace: "prod"}, "tfe://app.terraform.io/acme/prod", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := resolveSeed(t, tc.seed)
+			if tc.wantErr && err == nil {
+				t.Fatalf("Resolve() = %q, want error", got)
+			}
+			if !tc.wantErr && (err != nil || got != tc.want) {
+				t.Fatalf("Resolve() = %q err=%v, want %q", got, err, tc.want)
+			}
+		})
+	}
+}
+
+func TestTerragruntModernRegression(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name string
+		row  map[string]any
+		want string
+		ok   bool
+	}{
+		{"azurerm", litRow("azurerm", map[string]string{"storage_account_name": "tfstateprod01", "container_name": "c", "key": "a/b.tfstate"}), "azurerm://tfstateprod01/c/a/b.tfstate", true},
+		{"azurerm-tflock", litRow("azurerm", map[string]string{"storage_account_name": "tfstateprod01", "container_name": "c", "key": "x.TFLOCK"}), "", false},
+		{"azurerm-leading-slash", litRow("azurerm", map[string]string{"storage_account_name": "tfstateprod01", "container_name": "c", "key": "/apps/api/terraform.tfstate"}), "azurerm://tfstateprod01/c/apps/api/terraform.tfstate", true},
+		{"azurerm-slash-container", litRow("azurerm", map[string]string{"storage_account_name": "tfstateprod01", "container_name": "a/b", "key": "x.tfstate"}), "", false},
+		{"gcs-slash-bucket", litRow("gcs", map[string]string{"bucket": "a/b", "prefix": "x"}), "", false},
+		{"remote-omitted-host", litRow("remote", map[string]string{"organization": "acme", "workspace": "prod"}), "tfe://app.terraform.io/acme/prod", true},
+		{"cloud-omitted-host", litRow("cloud", map[string]string{"organization": "acme", "workspace": "prod"}), "tfe://app.terraform.io/acme/prod", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			c, ok := tfstate.TerragruntRemoteStateCandidate("repo", "", tc.row)
+			got := ""
+			if ok {
+				got = c.State.Locator
+				if err := c.Validate(); err != nil {
+					t.Fatalf("Validate() = %v for %q", err, got)
+				}
+			}
+			if ok != tc.ok || got != tc.want {
+				t.Fatalf("locator = %q ok=%v, want %q ok=%v", got, ok, tc.want, tc.ok)
+			}
+		})
 	}
 }

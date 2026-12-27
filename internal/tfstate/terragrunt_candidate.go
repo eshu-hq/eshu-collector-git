@@ -177,7 +177,7 @@ func terragruntRemoteStateModernCandidate(repoID string, kind BackendKind, row m
 	switch kind {
 	case BackendGCS:
 		bucket := strings.TrimSpace(stringAttr(row, "bucket"))
-		if !isExactRowAttribute(row, "bucket", bucket) {
+		if !isExactRowAttribute(row, "bucket", bucket) || strings.Contains(bucket, "/") {
 			return DiscoveryCandidate{}, false
 		}
 		prefix := exactOptionalRow(row, "prefix")
@@ -185,18 +185,20 @@ func terragruntRemoteStateModernCandidate(repoID string, kind BackendKind, row m
 			return DiscoveryCandidate{}, false
 		}
 		return DiscoveryCandidate{
-			State:  StateKey{BackendKind: BackendGCS, Locator: "gs://" + bucket + "/" + gcsStateObject(prefix, "")},
+			State:  StateKey{BackendKind: BackendGCS, Locator: "gs://" + bucket + "/" + gcsStateObject(prefix)},
 			Source: DiscoveryCandidateSourceGraph,
 			RepoID: repoID,
 		}, true
 	case BackendAzureRM:
 		account := strings.TrimSpace(stringAttr(row, "storage_account_name"))
 		container := strings.TrimSpace(stringAttr(row, "container_name"))
-		key := strings.TrimSpace(stringAttr(row, "key"))
+		rawKey := strings.TrimSpace(stringAttr(row, "key"))
+		key := strings.TrimLeft(rawKey, "/")
 		if !isExactRowAttribute(row, "storage_account_name", account) ||
 			!isExactRowAttribute(row, "container_name", container) ||
-			!isExactRowAttribute(row, "key", key) ||
-			!isValidAzureStorageAccount(account) || strings.HasSuffix(key, "/") {
+			!isExactRowAttribute(row, "key", rawKey) || key == "" ||
+			!isValidAzureStorageAccount(account) || strings.Contains(container, "/") ||
+			strings.HasSuffix(key, "/") || strings.HasSuffix(strings.ToLower(key), ".tflock") {
 			return DiscoveryCandidate{}, false
 		}
 		return DiscoveryCandidate{

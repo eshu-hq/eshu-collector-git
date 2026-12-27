@@ -88,8 +88,11 @@ resource "aws_s3_bucket" "orders" {
 // .tf.json, and .tofu.json files are discovered, admitted, and parsed
 // end to end through the satellite pipeline, and that ephemeral,
 // write-only redaction, encryption, lifecycle enabled, structured
-// attributes, and modern backends survive into emitted file facts
-// without leaking secret values into parsed data.
+// attributes, and modern backends survive into emitted file facts.
+// Redaction is structured-row only: terraform_resources and
+// terraform_ephemeral_resources attributes redact schema-known secrets
+// and _wo write-only values, while the raw file source stays unchanged
+// by design (it is not checked for secrets here).
 func TestOpenTofuFilesFlowThroughRealCollectionPipeline(t *testing.T) {
 	t.Parallel()
 
@@ -121,10 +124,11 @@ func TestOpenTofuFilesFlowThroughRealCollectionPipeline(t *testing.T) {
 		}
 		rel := strings.TrimPrefix(fact.StableKey, "file:"+repoMeta.ID+":")
 		parsedByPath[rel] = string(raw)
-		// Structured buckets exclude the raw "source" field, which the
-		// content-store policy intentionally retains for code files; the
-		// parser's sensitive-attribute redaction contract covers the
-		// structured rows.
+		// Structured buckets exclude the raw "source" field: structured
+		// Terraform row redaction applies to terraform_resources and
+		// terraform_ephemeral_resources attributes (schema-known secrets
+		// and _wo write-only values), while raw file source stays
+		// unchanged by design and may still contain the authored values.
 		parsed, _ := fact.Payload["parsed_file_data"].(map[string]any)
 		structured := map[string]any{}
 		for _, bucket := range []string{
