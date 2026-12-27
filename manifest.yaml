@@ -142,19 +142,19 @@ spec:
     - kind: documentation_entity_mention
       payloadSchemaRef: documentation_entity_mention
       schemaVersions: ["1.0.0"]
-      sourceConfidence: [observed]
+      sourceConfidence: [observed, derived]
     - kind: documentation_claim_candidate
       payloadSchemaRef: documentation_claim_candidate
       schemaVersions: ["1.0.0"]
-      sourceConfidence: [observed]
+      sourceConfidence: [observed, derived]
     - kind: documentation_finding
       payloadSchemaRef: documentation_finding
       schemaVersions: ["1.0.0"]
-      sourceConfidence: [observed]
+      sourceConfidence: [observed, derived]
     - kind: documentation_evidence_packet
       payloadSchemaRef: documentation_evidence_packet
       schemaVersions: ["1.0.0"]
-      sourceConfidence: [observed]
+      sourceConfidence: [observed, derived]
     - kind: observability.source_instance
       payloadSchemaRef: observability.source_instance
       schemaVersions: ["1.0.0"]
@@ -201,6 +201,10 @@ spec:
       sourceConfidence: [observed]
     - kind: observability.applied_sync_state
       payloadSchemaRef: observability.applied_sync_state
+      schemaVersions: ["1.0.0"]
+      sourceConfidence: [observed]
+    - kind: observability.coverage_warning
+      payloadSchemaRef: observability.coverage_warning
       schemaVersions: ["1.0.0"]
       sourceConfidence: [observed]
   telemetry:

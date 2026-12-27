@@ -6,8 +6,10 @@ package collectorgit
 import (
 	"bytes"
 	"os"
+	"slices"
 	"testing"
 
+	"github.com/eshu-hq/eshu-collector-git/internal/facts"
 	"github.com/eshu-hq/eshu-sdk/collector"
 	"github.com/eshu-hq/eshu-sdk/collector/seed"
 	"gopkg.in/yaml.v3"
@@ -72,5 +74,70 @@ func TestManifestMatchesEmbeddedAndIsSeedable(t *testing.T) {
 	}
 	if !bytes.Contains(stamped, []byte(sampleRef)) {
 		t.Fatal("stamped manifest does not contain image ref")
+	}
+}
+
+func TestManifestCoversAllSupportedFactKindsAndDoctruthDerivedConfidence(t *testing.T) {
+	t.Parallel()
+
+	var doc struct {
+		Spec struct {
+			EmittedFacts []struct {
+				Kind             string                       `yaml:"kind"`
+				SchemaVersions   []string                     `yaml:"schemaVersions"`
+				SourceConfidence []collector.SourceConfidence `yaml:"sourceConfidence"`
+			} `yaml:"emittedFacts"`
+		} `yaml:"spec"`
+	}
+	if err := yaml.Unmarshal(ManifestYAML, &doc); err != nil {
+		t.Fatalf("unmarshal manifest.yaml: %v", err)
+	}
+
+	supported := facts.SupportedSchemaVersions()
+	manifestByKind := make(map[string]struct {
+		versions   []string
+		confidence []collector.SourceConfidence
+	}, len(doc.Spec.EmittedFacts))
+	for _, entry := range doc.Spec.EmittedFacts {
+		if _, dup := manifestByKind[entry.Kind]; dup {
+			t.Fatalf("duplicate manifest emittedFacts kind %q", entry.Kind)
+		}
+		manifestByKind[entry.Kind] = struct {
+			versions   []string
+			confidence []collector.SourceConfidence
+		}{versions: entry.SchemaVersions, confidence: entry.SourceConfidence}
+	}
+
+	for kind, wantVer := range supported {
+		got, ok := manifestByKind[kind]
+		if !ok {
+			t.Errorf("manifest.yaml missing emitted fact kind %q (version %s)", kind, wantVer)
+			continue
+		}
+		if !slices.Contains(got.versions, wantVer) {
+			t.Errorf("manifest.yaml kind %q schemaVersions = %v, want %q", kind, got.versions, wantVer)
+		}
+	}
+	for kind := range manifestByKind {
+		if _, ok := supported[kind]; !ok {
+			t.Errorf("manifest.yaml declares unknown fact kind %q not in facts.SupportedSchemaVersions()", kind)
+		}
+	}
+
+	doctruthDerivedKinds := []string{
+		"documentation_entity_mention",
+		"documentation_claim_candidate",
+		"documentation_finding",
+		"documentation_evidence_packet",
+	}
+	for _, kind := range doctruthDerivedKinds {
+		got, ok := manifestByKind[kind]
+		if !ok {
+			t.Errorf("manifest.yaml missing doctruth kind %q", kind)
+			continue
+		}
+		if !slices.Contains(got.confidence, collector.SourceConfidenceDerived) {
+			t.Errorf("manifest.yaml kind %q sourceConfidence = %v, must include %q", kind, got.confidence, collector.SourceConfidenceDerived)
+		}
 	}
 }
