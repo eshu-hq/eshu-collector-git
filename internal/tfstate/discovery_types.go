@@ -16,24 +16,36 @@ type DiscoveryConfig struct {
 // individual repositories. Empty fields are wildcards; target_scope_id is
 // routing metadata applied to matching candidates.
 type DiscoveryBackendFilter struct {
-	TargetScopeID string
-	BackendKind   BackendKind
-	Bucket        string
-	Key           string
-	Region        string
+	TargetScopeID      string
+	BackendKind        BackendKind
+	Bucket             string
+	Key                string
+	Prefix             string
+	Region             string
+	StorageAccountName string
+	ContainerName      string
+	Hostname           string
+	Organization       string
+	Workspace          string
 }
 
 // DiscoverySeed is one exact operator-approved state locator.
 type DiscoverySeed struct {
-	Kind          BackendKind
-	TargetScopeID string
-	Path          string
-	RepoID        string
-	Bucket        string
-	Key           string
-	Region        string
-	VersionID     string
-	DynamoDBTable string
+	Kind               BackendKind
+	TargetScopeID      string
+	Path               string
+	RepoID             string
+	Bucket             string
+	Key                string
+	Prefix             string
+	Region             string
+	StorageAccountName string
+	ContainerName      string
+	Hostname           string
+	Organization       string
+	Workspace          string
+	VersionID          string
+	DynamoDBTable      string
 	// PreviousETag is durable freshness metadata from a previous S3 read. It is
 	// intentionally not populated from collector configuration JSON.
 	PreviousETag string
@@ -47,6 +59,7 @@ type DiscoveryCandidate struct {
 	RepoID            string
 	RelativePath      string
 	Region            string
+	Hostname          string
 	DynamoDBTable     string
 	PreviousETag      string
 	PriorGenerationID string

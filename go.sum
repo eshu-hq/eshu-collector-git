@@ -18,8 +18,8 @@ github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/dekobon/tree-sitter-groovy v0.2.2 h1:ppghxHjtcQQakgjVStZN6lTFjjh5kluT1Y1dUQKfn4w=
 github.com/dekobon/tree-sitter-groovy v0.2.2/go.mod h1:zmwPJRzx9mn9Ca9qEa20FKgg9NukaZF0hUL4gF6zCbg=
-github.com/eshu-hq/eshu-parser v0.1.0 h1:fquVcdEqZ9WBpRRTQ7d2BP2pRBiMQQbOfqpcOG246Ek=
-github.com/eshu-hq/eshu-parser v0.1.0/go.mod h1:EaRBsM9jMMAV210oVFdeT2EnYJgVFfu0XI4gb1hQDrc=
+github.com/eshu-hq/eshu-parser v0.2.0 h1:cFIVR+mPz0PBgorkUKfycDBtARSNOMGgilrR4+Amap0=
+github.com/eshu-hq/eshu-parser v0.2.0/go.mod h1:NWJ08xs3F3+cwSIRAjJKrHyUssglYgNDRMqlvRygPls=
 github.com/eshu-hq/eshu-sdk/collector v0.4.0 h1:JITwycLVS1pa25v1uHFgnv4tsJRGSsLMq+pm7k0z9xo=
 github.com/eshu-hq/eshu-sdk/collector v0.4.0/go.mod h1:Qk5C32THibALhE9cPtQrQ48S0DAxtStJobU2ApqI2MI=
 github.com/eshu-hq/eshu-sdk/factschema v0.2.0 h1:m18aC8Gsw7bCR8mlnTcSH8yTBx4WtJZCDA8SPyvDnSw=
@@ -28,6 +28,8 @@ github.com/eshu-hq/eshu-sdk/parsercontract v0.1.0 h1:QgvfGGxwN+GuuELwQbbZRr2GvQV
 github.com/eshu-hq/eshu-sdk/parsercontract v0.1.0/go.mod h1:iTzK5HYLYj2ysVJoR2mJWhrfuhd+QiRHMyTu2R5ZdLM=
 github.com/eshu-hq/eshu-sdk/runtimecontract v0.1.0 h1:OvvHGXBizy7DA7rfgkk5Ol694nB9FgJLZZWrDckmsn8=
 github.com/eshu-hq/eshu-sdk/runtimecontract v0.1.0/go.mod h1:p1GVfgcPULTJBuLBHdfcNKLVts4useW5sBB2P5jyy7s=
+github.com/eshu-hq/eshu-sdk/terraformschema v0.1.0 h1:FJX9zhGsmum+UCWlJCmEbPRH0vQdlGJMFIL9NcCTb1s=
+github.com/eshu-hq/eshu-sdk/terraformschema v0.1.0/go.mod h1:aPODda5VMuaUZt+FPQU0MphBpbIzATLcf0KHnYcHaq0=
 github.com/eshu-hq/tree-sitter-elixir v0.3.5-eshu.1 h1:zAupu1Xw37qOoIGN42D9kPT7bwJkZKzS3j4vwWYD+Ew=
 github.com/eshu-hq/tree-sitter-elixir v0.3.5-eshu.1/go.mod h1:TJf4vKWkKms+yGGO9yQU3Ly7oo6OwVxxsp0bIFkLCsc=
 github.com/go-logr/logr v1.2.2/go.mod h1:jdQByPbusPIv2/zmleS9BjJVeZ6kBagPoEUsqbVz/1A=

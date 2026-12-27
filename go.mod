@@ -3,7 +3,7 @@ module github.com/eshu-hq/eshu-collector-git
 go 1.26.12
 
 require (
-	github.com/eshu-hq/eshu-parser v0.1.0
+	github.com/eshu-hq/eshu-parser v0.2.0
 	github.com/eshu-hq/eshu-sdk/collector v0.4.0
 	github.com/eshu-hq/eshu-sdk/factschema v0.2.0
 	github.com/eshu-hq/eshu-sdk/parsercontract v0.1.0
@@ -31,6 +31,7 @@ require (
 	github.com/apparentlymart/go-textseg/v15 v15.0.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dekobon/tree-sitter-groovy v0.2.2 // indirect
+	github.com/eshu-hq/eshu-sdk/terraformschema v0.1.0 // indirect
 	github.com/eshu-hq/tree-sitter-elixir v0.3.5-eshu.1 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect

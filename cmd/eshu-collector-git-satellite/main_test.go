@@ -32,8 +32,8 @@ func TestVersionSubcommandJSON(t *testing.T) {
 	if got.Version != "0.2.1" {
 		t.Fatalf("version = %q, want 0.2.1", got.Version)
 	}
-	if got.ParserVersion != "v0.1.0" {
-		t.Fatalf("parser_version = %q, want v0.1.0", got.ParserVersion)
+	if got.ParserVersion != "v0.2.0" {
+		t.Fatalf("parser_version = %q, want v0.2.0", got.ParserVersion)
 	}
 	if got.ProtocolVersion != collector.ProtocolVersionV1Alpha4 {
 		t.Fatalf("protocol_version = %q, want %q", got.ProtocolVersion, collector.ProtocolVersionV1Alpha4)

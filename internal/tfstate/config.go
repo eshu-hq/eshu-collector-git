@@ -22,11 +22,19 @@ type discoveryConfiguration struct {
 }
 
 type backendFilterConfig struct {
-	TargetScopeID string `json:"target_scope_id"`
-	BackendKind   string `json:"backend_kind"`
-	Bucket        string `json:"bucket"`
-	Key           string `json:"key"`
-	Region        string `json:"region"`
+	TargetScopeID      string `json:"target_scope_id"`
+	BackendKind        string `json:"backend_kind"`
+	Bucket             string `json:"bucket"`
+	Key                string `json:"key"`
+	Prefix             string `json:"prefix"`
+	Region             string `json:"region"`
+	StorageAccountName string `json:"storage_account_name"`
+	StorageAccount     string `json:"storage_account"`
+	ContainerName      string `json:"container_name"`
+	Container          string `json:"container"`
+	Hostname           string `json:"hostname"`
+	Organization       string `json:"organization"`
+	Workspace          string `json:"workspace"`
 }
 
 type localStateCandidatesPolicyConfig struct {
@@ -48,10 +56,27 @@ type seedConfig struct {
 	RepoID                  string `json:"repo_id"`
 	Bucket                  string `json:"bucket"`
 	Key                     string `json:"key"`
+	Prefix                  string `json:"prefix"`
 	Region                  string `json:"region"`
+	StorageAccountName      string `json:"storage_account_name"`
+	StorageAccount          string `json:"storage_account"`
+	ContainerName           string `json:"container_name"`
+	Container               string `json:"container"`
+	Hostname                string `json:"hostname"`
+	Organization            string `json:"organization"`
+	Workspace               string `json:"workspace"`
 	VersionID               string `json:"version_id"`
 	DynamoDBTable           string `json:"dynamodb_table"`
 	LegacyDynamoDBLockTable string `json:"dynamodb_lock_table"`
+}
+
+func firstNonBlank(values ...string) string {
+	for _, value := range values {
+		if trimmed := strings.TrimSpace(value); trimmed != "" {
+			return trimmed
+		}
+	}
+	return ""
 }
 
 // ParseDiscoveryConfig parses the Terraform-state collector-instance JSON used
@@ -74,15 +99,21 @@ func ParseDiscoveryConfig(raw string) (DiscoveryConfig, error) {
 	}
 	for _, seed := range parsed.Discovery.Seeds {
 		config.Seeds = append(config.Seeds, DiscoverySeed{
-			Kind:          BackendKind(strings.ToLower(strings.TrimSpace(seed.Kind))),
-			TargetScopeID: strings.TrimSpace(seed.TargetScopeID),
-			Path:          strings.TrimSpace(seed.Path),
-			RepoID:        strings.TrimSpace(seed.RepoID),
-			Bucket:        strings.TrimSpace(seed.Bucket),
-			Key:           strings.TrimSpace(seed.Key),
-			Region:        strings.TrimSpace(seed.Region),
-			VersionID:     strings.TrimSpace(seed.VersionID),
-			DynamoDBTable: seedDynamoDBTable(seed),
+			Kind:               normalizeBackendKind(seed.Kind),
+			TargetScopeID:      strings.TrimSpace(seed.TargetScopeID),
+			Path:               strings.TrimSpace(seed.Path),
+			RepoID:             strings.TrimSpace(seed.RepoID),
+			Bucket:             strings.TrimSpace(seed.Bucket),
+			Key:                strings.TrimLeft(strings.TrimSpace(seed.Key), "/"),
+			Prefix:             strings.TrimLeft(strings.TrimSpace(seed.Prefix), "/"),
+			Region:             strings.ToLower(strings.TrimSpace(seed.Region)),
+			StorageAccountName: firstNonBlank(seed.StorageAccountName, seed.StorageAccount),
+			ContainerName:      firstNonBlank(seed.ContainerName, seed.Container),
+			Hostname:           strings.ToLower(strings.TrimSpace(seed.Hostname)),
+			Organization:       strings.TrimSpace(seed.Organization),
+			Workspace:          strings.TrimSpace(seed.Workspace),
+			VersionID:          strings.TrimSpace(seed.VersionID),
+			DynamoDBTable:      seedDynamoDBTable(seed),
 		})
 	}
 	return config, nil
@@ -92,11 +123,17 @@ func backendFilters(configs []backendFilterConfig) []DiscoveryBackendFilter {
 	filters := make([]DiscoveryBackendFilter, 0, len(configs))
 	for _, config := range configs {
 		filters = append(filters, DiscoveryBackendFilter{
-			TargetScopeID: strings.TrimSpace(config.TargetScopeID),
-			BackendKind:   BackendKind(strings.ToLower(strings.TrimSpace(config.BackendKind))),
-			Bucket:        strings.TrimSpace(config.Bucket),
-			Key:           strings.Trim(strings.TrimSpace(config.Key), "/"),
-			Region:        strings.ToLower(strings.TrimSpace(config.Region)),
+			TargetScopeID:      strings.TrimSpace(config.TargetScopeID),
+			BackendKind:        normalizeBackendKind(config.BackendKind),
+			Bucket:             strings.TrimSpace(config.Bucket),
+			Key:                strings.Trim(strings.TrimSpace(config.Key), "/"),
+			Prefix:             strings.TrimLeft(strings.TrimSpace(config.Prefix), "/"),
+			Region:             strings.ToLower(strings.TrimSpace(config.Region)),
+			StorageAccountName: firstNonBlank(config.StorageAccountName, config.StorageAccount),
+			ContainerName:      firstNonBlank(config.ContainerName, config.Container),
+			Hostname:           strings.ToLower(strings.TrimSpace(config.Hostname)),
+			Organization:       strings.TrimSpace(config.Organization),
+			Workspace:          strings.TrimSpace(config.Workspace),
 		})
 	}
 	return normalizedBackendFilters(filters)

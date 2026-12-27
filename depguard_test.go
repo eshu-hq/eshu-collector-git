@@ -116,6 +116,7 @@ func TestNoCoreModuleImports(t *testing.T) {
 			"github.com/eshu-hq/eshu-sdk/factschema",
 			"github.com/eshu-hq/eshu-sdk/parsercontract/pathrule",
 			"github.com/eshu-hq/eshu-sdk/runtimecontract/scope",
+			"github.com/eshu-hq/eshu-sdk/terraformschema",
 		} {
 			if isForbiddenCoreModulePath(allowed) {
 				t.Errorf("isForbiddenCoreModulePath(%q) = true, want false", allowed)
@@ -231,6 +232,7 @@ func TestGAEshuPins(t *testing.T) {
 			{mod: "github.com/eshu-hq/eshu-sdk/factschema", ver: "v0.2.0"},
 			{mod: "github.com/eshu-hq/eshu-sdk/parsercontract", ver: "v0.1.0"},
 			{mod: "github.com/eshu-hq/eshu-sdk/runtimecontract", ver: "v0.1.0"},
+			{mod: "github.com/eshu-hq/eshu-sdk/terraformschema", ver: "v0.1.0"},
 			{mod: "golang.org/x/text", ver: "v0.44.0-0.20260101000000-abcdef123456"},
 		} {
 			if isForbiddenEshuVersion(tc.mod, tc.ver) {

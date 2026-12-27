@@ -12,8 +12,9 @@ import "strings"
 // key, and the fallback must see that owner to resolve or to fail closed as
 // ambiguous.
 type BackendStateKeyCandidate struct {
-	// BackendKind is always BackendS3 today: the gcs and azurerm backends are
-	// not modeled by EvaluateBackendConfig either, so no owner exists for them.
+	// BackendKind is always BackendS3 today: this unique-key fallback is
+	// S3-specific even though EvaluateBackendConfig also models gcs,
+	// azurerm, and remote candidates.
 	BackendKind BackendKind
 	// StateKey is the exactly resolved S3 object key.
 	StateKey string

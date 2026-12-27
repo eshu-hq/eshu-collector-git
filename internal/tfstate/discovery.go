@@ -353,6 +353,12 @@ func validateExactCandidateState(state StateKey) error {
 		if strings.HasSuffix(key, "/") {
 			return fmt.Errorf("s3 state locator must name an exact object")
 		}
+	case BackendGCS:
+		return validateGCSLocator(locator)
+	case BackendAzureRM:
+		return validateAzureRMLocator(locator)
+	case BackendRemote:
+		return validateRemoteLocator(locator)
 	case BackendTerragrunt:
 		return fmt.Errorf("terragrunt state candidates must be resolved to an exact backend before discovery emits them")
 	default:
@@ -362,7 +368,7 @@ func validateExactCandidateState(state StateKey) error {
 }
 
 func candidateFromSeed(seed DiscoverySeed) (DiscoveryCandidate, error) {
-	kind := seed.Kind
+	kind := normalizeBackendKind(string(seed.Kind))
 	if kind == "" {
 		return DiscoveryCandidate{}, fmt.Errorf("kind must not be blank")
 	}
@@ -420,6 +426,8 @@ func candidateFromSeed(seed DiscoverySeed) (DiscoveryCandidate, error) {
 			DynamoDBTable: strings.TrimSpace(seed.DynamoDBTable),
 			PreviousETag:  seed.PreviousETag,
 		}, nil
+	case BackendGCS, BackendAzureRM, BackendRemote:
+		return candidateFromModernSeed(kind, seed)
 	default:
 		return DiscoveryCandidate{}, fmt.Errorf("kind %q is unsupported", kind)
 	}
