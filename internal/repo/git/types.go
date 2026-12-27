@@ -38,6 +38,7 @@ type SelectedRepository struct {
 	FileTargets             []string `json:"file_targets"`
 	GitRefs                 []GitRef `json:"git_refs,omitempty"`
 	Delta                   bool     `json:"delta,omitempty"`
+	DeltaIncremental        bool     `json:"delta_incremental,omitempty"`
 	DeletedRelativePaths    []string `json:"deleted_relative_paths,omitempty"`
 	DeltaBaselineCommitSHA  string   `json:"delta_baseline_commit_sha,omitempty"`
 	DeltaUnionBaseCommitSHA string   `json:"delta_union_base_commit_sha,omitempty"`
@@ -172,6 +173,7 @@ type RepositorySnapshot struct {
 	ContentStores                map[string]parser.ContentStore     `json:"content_stores,omitempty"`
 	ContentStoreFallbackRegistry parser.Registry                    `json:"-"`
 	Delta                        bool                               `json:"delta,omitempty"`
+	DeltaIncremental             bool                               `json:"delta_incremental,omitempty"`
 	DeltaRelativePaths           []string                           `json:"delta_relative_paths,omitempty"`
 	DeletedRelativePaths         []string                           `json:"deleted_relative_paths,omitempty"`
 	DeltaBaselineCommitSHA       string                             `json:"delta_baseline_commit_sha,omitempty"`

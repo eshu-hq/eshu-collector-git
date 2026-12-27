@@ -44,10 +44,10 @@ Binary: `/usr/local/bin/eshu-collector-git-satellite`
 | --- | --- |
 | `repo_path`, `git_tree_path` | Snapshot an already-prepared local checkout (no clone/copy). |
 | `remote_url`, `ref`, `clone_depth` | Clone or fetch from a Git remote. Userinfo credentials embedded in `remote_url` are rejected; bearer/PAT tokens require `https://`. |
-| `repos_dir` | Parent directory for persistent per-repository checkouts (`<repos_dir>/<repo-slug>`). Never wiped as a root; a failed clone removes only its newly created repo subdirectory. |
+| `repos_dir` | Parent directory for persistent per-repository checkouts (`<repos_dir>/<repo-slug>`) and optional per-repository pre-scan caches (`<repos_dir>/.eshu-prescan-cache`). Never wiped as a root; pre-scan caching is disabled when `repos_dir` is unset. |
 | `filesystem_root`, `managed_copy_dir` | Materialize a `.eshuignore`/`.gitignore`-filtered managed copy under `<managed_copy_dir>/.eshu-managed-copies/<slug>/<name>`. Refused if `managed_copy_dir` equals, encloses, or sits inside `filesystem_root`. |
 | `credentials` (`username`, `token`, `ssh_private_key`, `ssh_known_hosts`) | Stdin-only authentication injected ephemerally per git invocation (never logged, never written to `.git/config`). |
-| `delta_baseline_commit_sha`, `delta_union_base_commit_sha`, `file_targets`, `deleted_relative_paths` | Delta snapshot targets and tombstones with automatic full-snapshot fallback. |
+| `delta_baseline_commit_sha`, `delta_union_base_commit_sha`, `delta_incremental`, `file_targets`, `deleted_relative_paths` | Delta snapshot targets and tombstones with automatic full-snapshot fallback. `delta_incremental` defaults to `false`; when `true` with git baselines, diffs `delta_baseline_commit_sha..HEAD` under the 50% cumulative valve over `delta_union_base_commit_sha..HEAD` and stamps `delta_incremental: true` on the repository fact. |
 | `reconcile`, `reconcile_reason`, `max_skips`, `active_generation` | Pure preparse skip/stamp decision returning `unchanged` when content identity matches. |
 | `parse_workers`, `emit_dataflow`, `scip_enabled`, `scip_languages`, `ignored_path_globs`, `preserved_path_globs` | Discovery, parser concurrency, SCIP, and dataflow options. |
 

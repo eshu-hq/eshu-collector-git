@@ -18,6 +18,7 @@ import (
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/discovery"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/preparse"
+	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/prescancache"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/workspace"
 	"github.com/eshu-hq/eshu-collector-git/internal/repositoryidentity"
 	"github.com/eshu-hq/eshu-collector-git/internal/telemetry"
@@ -84,6 +85,11 @@ func (h Handler) Handle(
 		}
 	}
 
+	preScanCacheDir := ""
+	if cfg.ReposDir != "" {
+		preScanCacheDir = filepath.Join(cfg.ReposDir, prescancache.CacheDirName)
+	}
+
 	snapshotter := git.NativeRepositorySnapshotter{
 		DiscoveryOptions: discovery.Options{
 			IgnoredPathGlobs:   cfg.IgnoredPathGlobs,
@@ -93,12 +99,13 @@ func (h Handler) Handle(
 			Enabled:   cfg.SCIPEnabled,
 			Languages: cfg.SCIPLanguages,
 		},
-		ParseWorkers: cfg.ParseWorkers,
-		EmitDataflow: cfg.EmitDataflow,
-		Now:          h.now,
-		Tracer:       tracer,
-		Instruments:  h.Instruments,
-		Logger:       h.Logger,
+		ParseWorkers:    cfg.ParseWorkers,
+		EmitDataflow:    cfg.EmitDataflow,
+		PreScanCacheDir: preScanCacheDir,
+		Now:             h.now,
+		Tracer:          tracer,
+		Instruments:     h.Instruments,
+		Logger:          h.Logger,
 	}
 
 	preparseCfg := git.PreparseConfigFor(snapshotter, git.PreparseSyncOptions{
@@ -185,18 +192,32 @@ func (h Handler) Handle(
 	deltaFallbackReason := ""
 	if len(cfg.FileTargets) == 0 && (cfg.DeltaBaselineCommitSHA != "" || cfg.DeltaUnionBaseCommitSHA != "") {
 		if workspace.HasGitMarker(prep.gitTreePath) {
-			delta := workspace.ResolveDelta(
-				ctx,
-				prep.gitTreePath,
-				cfg.DeltaBaselineCommitSHA,
-				cfg.DeltaUnionBaseCommitSHA,
-				prep.sourceCommitSHA,
-				cfg.Reconcile,
-				cfg.DefaultBranchChanged,
-			)
+			var delta workspace.DeltaResult
+			if cfg.DeltaIncremental {
+				delta = workspace.ResolveIncrementalDelta(
+					ctx,
+					prep.gitTreePath,
+					cfg.DeltaBaselineCommitSHA,
+					cfg.DeltaUnionBaseCommitSHA,
+					prep.sourceCommitSHA,
+					cfg.Reconcile,
+					cfg.DefaultBranchChanged,
+				)
+			} else {
+				delta = workspace.ResolveDelta(
+					ctx,
+					prep.gitTreePath,
+					cfg.DeltaBaselineCommitSHA,
+					cfg.DeltaUnionBaseCommitSHA,
+					prep.sourceCommitSHA,
+					cfg.Reconcile,
+					cfg.DefaultBranchChanged,
+				)
+			}
 			deltaFallbackReason = delta.FallbackReason
 			if delta.Delta {
 				selected.Delta = true
+				selected.DeltaIncremental = cfg.DeltaIncremental
 				selected.FileTargets = remapTargets(prep.gitTreePath, prep.repoPath, delta.ChangedFileTargets)
 				selected.DeletedRelativePaths = delta.DeletedRelativePaths
 				selected.DeltaBaselineCommitSHA = delta.BaselineCommitSHA
@@ -209,6 +230,44 @@ func (h Handler) Handle(
 		selected.Delta = true
 		selected.DeltaBaselineCommitSHA = cfg.DeltaBaselineCommitSHA
 		selected.DeltaUnionBaseCommitSHA = cfg.DeltaUnionBaseCommitSHA
+		if cfg.DeltaIncremental {
+			switch {
+			case cfg.DeltaBaselineCommitSHA != "" && workspace.HasGitMarker(prep.gitTreePath):
+				// Validate host-supplied git baselines and the 50% cumulative
+				// valve fail-closed before stamping delta_incremental.
+				validated := workspace.ResolveIncrementalDelta(
+					ctx,
+					prep.gitTreePath,
+					cfg.DeltaBaselineCommitSHA,
+					cfg.DeltaUnionBaseCommitSHA,
+					prep.sourceCommitSHA,
+					cfg.Reconcile,
+					cfg.DefaultBranchChanged,
+				)
+				if !validated.Delta {
+					deltaFallbackReason = validated.FallbackReason
+					selected.Delta = false
+					selected.FileTargets = nil
+					selected.DeletedRelativePaths = nil
+					selected.DeltaBaselineCommitSHA = ""
+					selected.DeltaUnionBaseCommitSHA = ""
+				} else {
+					selected.DeltaIncremental = true
+					selected.DeltaBaselineCommitSHA = validated.BaselineCommitSHA
+					selected.DeltaUnionBaseCommitSHA = validated.UnionBaseCommitSHA
+				}
+			case cfg.DeltaBaselineCommitSHA != "":
+				selected.DeltaIncremental = true
+			case !workspace.HasGitMarker(prep.gitTreePath) || prep.repoPath != prep.gitTreePath:
+				// Unfenced host-computed filesystem delta (non-git or managed
+				// copy validated by host fsmanifest's 50% threshold).
+				selected.DeltaIncremental = true
+			default:
+				if clean, err := workspace.IsCleanWorktree(ctx, prep.gitTreePath); err == nil && !clean {
+					selected.DeltaIncremental = true
+				}
+			}
+		}
 	}
 
 	if !selected.Delta {

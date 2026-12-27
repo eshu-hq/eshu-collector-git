@@ -36,6 +36,7 @@ type RequestConfig struct {
 	DeletedRelativePaths    []string
 	DeltaBaselineCommitSHA  string
 	DeltaUnionBaseCommitSHA string
+	DeltaIncremental        bool
 	Reconcile               bool
 	ReconcileReason         string
 	DefaultBranchChanged    bool
@@ -79,6 +80,7 @@ func DecodeRequestConfig(raw map[string]any) (RequestConfig, error) {
 		DeletedRelativePaths:    stringSliceField(raw, "deleted_relative_paths"),
 		DeltaBaselineCommitSHA:  stringField(raw, "delta_baseline_commit_sha"),
 		DeltaUnionBaseCommitSHA: stringField(raw, "delta_union_base_commit_sha"),
+		DeltaIncremental:        boolField(raw, "delta_incremental"),
 		Reconcile:               boolField(raw, "reconcile"),
 		ReconcileReason:         stringField(raw, "reconcile_reason"),
 		DefaultBranchChanged:    boolField(raw, "default_branch_changed"),
