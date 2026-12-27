@@ -88,8 +88,6 @@ func (h Handler) Handle(
 	preScanCacheDir := ""
 	if cfg.ReposDir != "" {
 		preScanCacheDir = filepath.Join(cfg.ReposDir, prescancache.CacheDirName)
-	} else if parent := filepath.Dir(prep.repoPath); parent != "" && parent != "." && parent != string(filepath.Separator) {
-		preScanCacheDir = filepath.Join(parent, prescancache.CacheDirName)
 	}
 
 	snapshotter := git.NativeRepositorySnapshotter{
@@ -230,9 +228,46 @@ func (h Handler) Handle(
 		}
 	} else if len(cfg.FileTargets) > 0 || len(cfg.DeletedRelativePaths) > 0 {
 		selected.Delta = true
-		selected.DeltaIncremental = cfg.DeltaIncremental
 		selected.DeltaBaselineCommitSHA = cfg.DeltaBaselineCommitSHA
 		selected.DeltaUnionBaseCommitSHA = cfg.DeltaUnionBaseCommitSHA
+		if cfg.DeltaIncremental {
+			switch {
+			case cfg.DeltaBaselineCommitSHA != "" && workspace.HasGitMarker(prep.gitTreePath):
+				// Validate host-supplied git baselines and the 50% cumulative
+				// valve fail-closed before stamping delta_incremental.
+				validated := workspace.ResolveIncrementalDelta(
+					ctx,
+					prep.gitTreePath,
+					cfg.DeltaBaselineCommitSHA,
+					cfg.DeltaUnionBaseCommitSHA,
+					prep.sourceCommitSHA,
+					cfg.Reconcile,
+					cfg.DefaultBranchChanged,
+				)
+				if !validated.Delta {
+					deltaFallbackReason = validated.FallbackReason
+					selected.Delta = false
+					selected.FileTargets = nil
+					selected.DeletedRelativePaths = nil
+					selected.DeltaBaselineCommitSHA = ""
+					selected.DeltaUnionBaseCommitSHA = ""
+				} else {
+					selected.DeltaIncremental = true
+					selected.DeltaBaselineCommitSHA = validated.BaselineCommitSHA
+					selected.DeltaUnionBaseCommitSHA = validated.UnionBaseCommitSHA
+				}
+			case cfg.DeltaBaselineCommitSHA != "":
+				selected.DeltaIncremental = true
+			case !workspace.HasGitMarker(prep.gitTreePath) || prep.repoPath != prep.gitTreePath:
+				// Unfenced host-computed filesystem delta (non-git or managed
+				// copy validated by host fsmanifest's 50% threshold).
+				selected.DeltaIncremental = true
+			default:
+				if clean, err := workspace.IsCleanWorktree(ctx, prep.gitTreePath); err == nil && !clean {
+					selected.DeltaIncremental = true
+				}
+			}
+		}
 	}
 
 	if !selected.Delta {

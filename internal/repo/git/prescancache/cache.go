@@ -161,7 +161,7 @@ func LoadForDelta(cacheDir, repoRoot, goModDigest, parserVersion, expectedBaseli
 		return nil, false
 	}
 	expected := strings.TrimSpace(expectedBaselineCommitSHA)
-	if expected != "" && strings.TrimSpace(c.HeadCommitSHA) != "" && strings.TrimSpace(c.HeadCommitSHA) != expected {
+	if expected != "" && strings.TrimSpace(c.HeadCommitSHA) != expected {
 		return nil, false
 	}
 	return c, true
