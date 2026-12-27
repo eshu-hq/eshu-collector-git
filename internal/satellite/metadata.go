@@ -16,7 +16,7 @@ import (
 const (
 	// DefaultVersion is the module version stamped when build ldflags do not
 	// override it.
-	DefaultVersion = "0.1.0"
+	DefaultVersion = "0.2.0"
 	// DefaultParserVersion is the fallback parser module version when build
 	// info is unavailable (for example under `go test`).
 	DefaultParserVersion = "v0.1.0"
