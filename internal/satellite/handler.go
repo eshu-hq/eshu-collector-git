@@ -19,6 +19,7 @@ import (
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/preparse"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/prescancache"
+	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/scipprebuilt"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/workspace"
 	"github.com/eshu-hq/eshu-collector-git/internal/repositoryidentity"
 	"github.com/eshu-hq/eshu-collector-git/internal/telemetry"
@@ -99,13 +100,19 @@ func (h Handler) Handle(
 			Enabled:   cfg.SCIPEnabled,
 			Languages: cfg.SCIPLanguages,
 		},
-		ParseWorkers:    cfg.ParseWorkers,
-		EmitDataflow:    cfg.EmitDataflow,
-		PreScanCacheDir: preScanCacheDir,
-		Now:             h.now,
-		Tracer:          tracer,
-		Instruments:     h.Instruments,
-		Logger:          h.Logger,
+		ParseWorkers:      cfg.ParseWorkers,
+		EmitDataflow:      cfg.EmitDataflow,
+		SCIPArtifactPaths: cfg.SCIPArtifactPaths,
+		GoTypesEnabled:    cfg.GoTypesEnabled,
+		PreScanCacheDir:   preScanCacheDir,
+		Now:               h.now,
+		Tracer:            tracer,
+		Instruments:       h.Instruments,
+		Logger:            h.Logger,
+	}
+
+	if prebuiltArtifacts, _ := scipprebuilt.Discover(prep.repoPath, cfg.SCIPArtifactPaths); len(prebuiltArtifacts) > 0 {
+		snapshotter.SCIPArtifactDigests = scipprebuilt.Digests(prebuiltArtifacts)
 	}
 
 	preparseCfg := git.PreparseConfigFor(snapshotter, git.PreparseSyncOptions{

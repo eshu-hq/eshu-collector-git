@@ -256,12 +256,15 @@ func PreparseConfigFor(
 		gitlabHost = "gitlab.com"
 	}
 	config := preparse.Config{
-		EmitDataflow:       snapshotter.EmitDataflow,
-		SCIPEnabled:        snapshotter.SCIP.Enabled,
-		DependencyMode:     sync.DependencyMode,
-		DependencyName:     sync.DependencyName,
-		DependencyLanguage: sync.DependencyLanguage,
-		GitlabHost:         gitlabHost,
+		EmitDataflow:        snapshotter.EmitDataflow,
+		SCIPEnabled:         snapshotter.SCIP.Enabled,
+		GoTypesEnabled:      snapshotter.GoTypesEnabled == nil || *snapshotter.GoTypesEnabled,
+		SCIPArtifactPaths:   append([]string(nil), snapshotter.SCIPArtifactPaths...),
+		SCIPArtifactDigests: append([]string(nil), snapshotter.SCIPArtifactDigests...),
+		DependencyMode:      sync.DependencyMode,
+		DependencyName:      sync.DependencyName,
+		DependencyLanguage:  sync.DependencyLanguage,
+		GitlabHost:          gitlabHost,
 	}
 	for _, rule := range snapshotter.DiscoveryOptions.IgnoredPathGlobs {
 		config.IgnoredPathGlobs = append(config.IgnoredPathGlobs, rule.Pattern+"="+rule.Reason)

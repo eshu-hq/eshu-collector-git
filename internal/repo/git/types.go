@@ -189,6 +189,9 @@ type RepositorySnapshot struct {
 	DataflowFunctions            []DataflowFunctionSnapshot         `json:"dataflow_functions,omitempty"`
 	DataflowCatalogVersions      []DataflowCatalogVersionSnapshot   `json:"dataflow_catalog_versions,omitempty"`
 	DataflowScanned              bool                               `json:"dataflow_scanned,omitempty"`
+	// SCIPArtifactDigests are sorted SHA-256 digests of discovered
+	// prebuilt .scip artifacts folded into the freshness hint.
+	SCIPArtifactDigests []string `json:"-"`
 }
 
 // DataflowCatalogVersionSnapshot is one parser-emitted value-flow catalog content hash.

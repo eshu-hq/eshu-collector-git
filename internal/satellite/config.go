@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/discovery"
@@ -49,6 +50,8 @@ type RequestConfig struct {
 	ParseWorkers            int
 	SCIPEnabled             bool
 	SCIPLanguages           []string
+	SCIPArtifactPaths       []string
+	GoTypesEnabled          *bool
 	IgnoredPathGlobs        []discovery.PathGlobRule
 	PreservedPathGlobs      []string
 	Credentials             workspace.Credentials
@@ -92,7 +95,16 @@ func DecodeRequestConfig(raw map[string]any) (RequestConfig, error) {
 		ParseWorkers:            intField(raw, "parse_workers"),
 		SCIPEnabled:             boolField(raw, "scip_enabled"),
 		SCIPLanguages:           stringSliceField(raw, "scip_languages"),
+		SCIPArtifactPaths:       stringSliceField(raw, "scip_artifact_paths"),
+		GoTypesEnabled:          optionalBoolField(raw, "go_types_enabled"),
 		PreservedPathGlobs:      stringSliceField(raw, "preserved_path_globs"),
+	}
+
+	if len(cfg.SCIPArtifactPaths) == 0 {
+		cfg.SCIPArtifactPaths = csvEnvPaths(os.Getenv("ESHU_SCIP_ARTIFACT_PATHS"))
+	}
+	if cfg.GoTypesEnabled == nil {
+		cfg.GoTypesEnabled = optionalBoolEnv(os.Getenv("ESHU_GO_TYPES_ENABLED"))
 	}
 
 	if active, ok := raw["active_generation"].(map[string]any); ok {
@@ -207,6 +219,45 @@ func firstNonEmpty(values ...string) string {
 		}
 	}
 	return ""
+}
+
+// GoTypesEnabledOrDefault resolves the tri-state go_types_enabled flag:
+// absent (nil) means enabled.
+func (c RequestConfig) GoTypesEnabledOrDefault() bool {
+	return c.GoTypesEnabled == nil || *c.GoTypesEnabled
+}
+
+// optionalBoolField decodes a tri-state boolean: absent or non-bool reads
+// as nil so callers can apply their own default.
+func optionalBoolField(m map[string]any, key string) *bool {
+	value, ok := m[key].(bool)
+	if !ok {
+		return nil
+	}
+	return &value
+}
+
+func optionalBoolEnv(raw string) *bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "1", "true", "yes", "on":
+		value := true
+		return &value
+	case "0", "false", "no", "off":
+		value := false
+		return &value
+	default:
+		return nil
+	}
+}
+
+func csvEnvPaths(raw string) []string {
+	var out []string
+	for _, part := range strings.Split(raw, ",") {
+		if trimmed := strings.TrimSpace(part); trimmed != "" {
+			out = append(out, trimmed)
+		}
+	}
+	return out
 }
 
 // ValidateSafeError returns a bounded failure message guaranteed never to leak

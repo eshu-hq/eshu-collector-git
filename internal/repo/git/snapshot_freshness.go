@@ -178,6 +178,27 @@ func snapshotFreshnessHintForVersion(snapshot RepositorySnapshot, contentVersion
 		}
 	}
 
+	if len(snapshot.SCIPArtifactDigests) > 0 {
+		digests := append([]string(nil), snapshot.SCIPArtifactDigests...)
+		sort.Strings(digests)
+		for _, digest := range digests {
+			writeFreshnessHashf(h, "scip_artifact:%s\n", digest)
+		}
+	}
+	// Exact-resolution stamps change emitted entity metadata without
+	// changing entity identity lines above, so fold them only when present.
+	for _, e := range snapshot.ContentEntities {
+		if len(e.Metadata) == 0 {
+			continue
+		}
+		covered, _ := e.Metadata["exact_resolution_covered"].(bool)
+		_, hasBlockers := e.Metadata["scope_exactness_blockers"]
+		if covered || hasBlockers {
+			writeFreshnessHashf(h, "exact:%s:%s:%v:%v:%v\n", e.RelativePath, e.EntityType,
+				e.Metadata["exact_resolution_source"], e.Metadata["scope_exactness_blockers"], e.Metadata["exactness_blockers"])
+		}
+	}
+
 	for _, candidate := range snapshot.TerraformStateCandidates {
 		writeFreshnessHashf(
 			h, "tfstate_candidate:%s:%s:%d\n",

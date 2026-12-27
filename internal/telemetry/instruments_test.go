@@ -20,6 +20,12 @@ func TestNewInstrumentsRegistersAllMetrics(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewInstruments failed: %v", err)
 	}
+	if inst.SCIPArtifactsIngested == nil || inst.SCIPArtifactsSkipped == nil || inst.SCIPEdgesEmitted == nil {
+		t.Fatal("expected prebuilt SCIP metric instruments to be initialized")
+	}
+	if SnapshotStagePrebuiltSCIP != "prebuilt_scip" || SnapshotStageGoTypes != "go_types" {
+		t.Fatalf("exact stage constants = %q/%q", SnapshotStagePrebuiltSCIP, SnapshotStageGoTypes)
+	}
 	if inst.ContentStorePolicyFiles == nil || inst.FilesParsed == nil || inst.FactsEmitted == nil || inst.CollectorSnapshotStageDuration == nil {
 		t.Fatal("expected core metric instruments to be initialized")
 	}

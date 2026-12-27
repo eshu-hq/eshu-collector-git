@@ -25,6 +25,9 @@ type Instruments struct {
 	CodeFingerprintDuration              metric.Float64Histogram
 	CloudFormationPositionFallbacks      metric.Int64Counter
 	SCIPSnapshotAttempts                 metric.Int64Counter
+	SCIPArtifactsIngested                metric.Int64Counter
+	SCIPArtifactsSkipped                 metric.Int64Counter
+	SCIPEdgesEmitted                     metric.Int64Counter
 	SCIPProcessWaitDuration              metric.Float64Histogram
 	GitRepoSyncFailures                  metric.Int64Counter
 	GitCommandDeadlineExceeded           metric.Int64Counter
@@ -70,6 +73,9 @@ func NewInstruments(meter metric.Meter) (*Instruments, error) {
 		{&inst.CodeFingerprintEntities, "eshu_dp_code_fingerprint_entities_total", "Total function entities fingerprinted or skipped"},
 		{&inst.CloudFormationPositionFallbacks, "eshu_dp_cloudformation_position_fallback_total", "Total CloudFormation entities with degraded position fallback"},
 		{&inst.SCIPSnapshotAttempts, "eshu_dp_scip_snapshot_attempts_total", "Total SCIP snapshot attempts by selected language and result"},
+		{&inst.SCIPArtifactsIngested, "eshu_dp_collector_scip_artifacts_ingested_total", "Total prebuilt SCIP artifacts ingested by source"},
+		{&inst.SCIPArtifactsSkipped, "eshu_dp_collector_scip_artifacts_skipped_total", "Total prebuilt SCIP artifacts skipped by reason"},
+		{&inst.SCIPEdgesEmitted, "eshu_dp_collector_scip_edges_emitted_total", "Total exact edges emitted from prebuilt SCIP artifacts by edge kind"},
 		{&inst.GitRepoSyncFailures, "eshu_dp_git_repo_sync_failures_total", "Total per-repository git sync operations that failed"},
 		{&inst.GitCommandDeadlineExceeded, "eshu_dp_git_command_deadline_exceeded_total", "Total git commands killed at their per-command deadline"},
 		{&inst.GitCommandAttempts, "eshu_dp_git_command_attempts_total", "Total attempts of network git commands"},

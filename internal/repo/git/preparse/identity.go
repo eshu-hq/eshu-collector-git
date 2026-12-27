@@ -53,6 +53,15 @@ type Config struct {
 	// SCIPBinaries are the indexer binaries for SCIPLanguages; empty when SCIP
 	// is off.
 	SCIPBinaries []BinaryStat
+	// SCIPArtifactPaths are the configured prebuilt .scip intake paths.
+	SCIPArtifactPaths []string
+	// SCIPArtifactDigests are sorted SHA-256 digests of the prebuilt .scip
+	// artifacts discovered for the repository; an artifact change must
+	// invalidate pre-parse skips.
+	SCIPArtifactDigests []string
+	// GoTypesEnabled is the resolved go/types exact-pass gate (absent
+	// configuration resolves to true in the satellite).
+	GoTypesEnabled bool
 	// DependencyMode is ESHU_BOOTSTRAP_IS_DEPENDENCY.
 	DependencyMode bool
 	// DependencyName is ESHU_BOOTSTRAP_PACKAGE_NAME.
@@ -102,6 +111,13 @@ func writeConfig(h hash.Hash, c Config) {
 		write(h, "preserved_glob", glob)
 	}
 	write(h, "emit_dataflow", fmt.Sprint(c.EmitDataflow))
+	write(h, "go_types_enabled", fmt.Sprint(c.GoTypesEnabled))
+	for _, value := range sortedTrimmed(c.SCIPArtifactPaths) {
+		write(h, "scip_artifact_path", value)
+	}
+	for _, value := range sortedTrimmed(c.SCIPArtifactDigests) {
+		write(h, "scip_artifact_digest", strings.ToLower(value))
+	}
 	write(h, "scip_enabled", fmt.Sprint(c.SCIPEnabled))
 	for _, language := range sortedTrimmed(c.SCIPLanguages) {
 		write(h, "scip_language", language)
