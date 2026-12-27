@@ -40,7 +40,18 @@ type NativeRepositorySnapshotter struct {
 	// EmitDataflow opts the per-file parser into emitting value-flow buckets
 	// (dataflow_functions, taint_findings, interproc_findings). Off by default;
 	// the snapshot payload is byte-identical when off.
-	EmitDataflow    bool
+	EmitDataflow bool
+	// SCIPArtifactPaths are configured prebuilt .scip intake paths
+	// (Request.Config scip_artifact_paths); discovery also checks
+	// repo-local well-known locations on every snapshot.
+	SCIPArtifactPaths []string
+	// SCIPArtifactDigests optionally carries digests precomputed by the
+	// caller for one repository (handler preparse path). Folding only;
+	// SnapshotRepository always re-discovers artifacts itself.
+	SCIPArtifactDigests []string
+	// GoTypesEnabled gates the pure-Go go/types exact pass: nil (absent)
+	// means enabled, explicit false disables it.
+	GoTypesEnabled  *bool
 	PreScanCacheDir string
 	Tracer          trace.Tracer
 	Instruments     *telemetry.Instruments
@@ -288,6 +299,10 @@ func (s NativeRepositorySnapshotter) SnapshotRepository(
 		slog.Int("parse_partition_count", parsePartitionCount),
 		slog.Any("language_parse_summary", languageParseSummary),
 	)
+	snapshot.SCIPArtifactDigests = s.runExactResolutionPasses(
+		ctx, repoPath, shapeFiles, parsedFiles, fullParserFiles,
+	)
+
 	if len(deriveEligiblePreScanFiles) > 0 {
 		// Derive-from-parse only covers files the parse stage actually parsed;
 		// a derive-eligible file that parse-skips but would have pre-scanned

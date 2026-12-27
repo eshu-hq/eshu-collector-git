@@ -10,11 +10,14 @@ import (
 
 func baseConfig() Config {
 	return Config{
-		IgnoredPathGlobs:   []string{"vendor/**=vendored"},
-		PreservedPathGlobs: []string{"docs/**"},
-		EmitDataflow:       false,
-		SCIPEnabled:        true,
-		SCIPLanguages:      []string{"go", "python"},
+		GoTypesEnabled:      true,
+		SCIPArtifactPaths:   []string{"ci/index.scip"},
+		SCIPArtifactDigests: []string{"digest-a"},
+		IgnoredPathGlobs:    []string{"vendor/**=vendored"},
+		PreservedPathGlobs:  []string{"docs/**"},
+		EmitDataflow:        false,
+		SCIPEnabled:         true,
+		SCIPLanguages:       []string{"go", "python"},
 		SCIPBinaries: []BinaryStat{
 			{Language: "go", Digest: "digest-of-scip-go-v1"},
 		},
@@ -43,18 +46,23 @@ func TestIdentityChangesWithEveryFoldedInput(t *testing.T) {
 		{"default branch", Identity("git-collector.v1;schema=aa", "commit-a", "trunk", baseConfig())},
 	}
 	mutate := map[string]func(*Config){
-		"ignored path globs":      func(c *Config) { c.IgnoredPathGlobs = append(c.IgnoredPathGlobs, "gen/**=generated") },
-		"ignored glob reason":     func(c *Config) { c.IgnoredPathGlobs = []string{"vendor/**=other"} },
-		"preserved path globs":    func(c *Config) { c.PreservedPathGlobs = nil },
-		"emit dataflow":           func(c *Config) { c.EmitDataflow = true },
-		"scip enabled":            func(c *Config) { c.SCIPEnabled = false },
-		"scip languages":          func(c *Config) { c.SCIPLanguages = []string{"go"} },
-		"scip binary digest":      func(c *Config) { c.SCIPBinaries[0].Digest = "digest-of-scip-go-v2" },
-		"scip binary missing":     func(c *Config) { c.SCIPBinaries[0].Missing = true },
-		"dependency mode":         func(c *Config) { c.DependencyMode = true },
-		"dependency package name": func(c *Config) { c.DependencyName = "pkg" },
-		"dependency language":     func(c *Config) { c.DependencyLanguage = "go" },
-		"gitlab host":             func(c *Config) { c.GitlabHost = "gitlab.acme.example" },
+		"ignored path globs":          func(c *Config) { c.IgnoredPathGlobs = append(c.IgnoredPathGlobs, "gen/**=generated") },
+		"ignored glob reason":         func(c *Config) { c.IgnoredPathGlobs = []string{"vendor/**=other"} },
+		"preserved path globs":        func(c *Config) { c.PreservedPathGlobs = nil },
+		"emit dataflow":               func(c *Config) { c.EmitDataflow = true },
+		"scip enabled":                func(c *Config) { c.SCIPEnabled = false },
+		"scip languages":              func(c *Config) { c.SCIPLanguages = []string{"go"} },
+		"scip binary digest":          func(c *Config) { c.SCIPBinaries[0].Digest = "digest-of-scip-go-v2" },
+		"scip binary missing":         func(c *Config) { c.SCIPBinaries[0].Missing = true },
+		"dependency mode":             func(c *Config) { c.DependencyMode = true },
+		"dependency package name":     func(c *Config) { c.DependencyName = "pkg" },
+		"go types enabled":            func(c *Config) { c.GoTypesEnabled = false },
+		"scip artifact paths":         func(c *Config) { c.SCIPArtifactPaths = []string{"ci/other.scip"} },
+		"scip artifact paths empty":   func(c *Config) { c.SCIPArtifactPaths = nil },
+		"scip artifact digests":       func(c *Config) { c.SCIPArtifactDigests = []string{"digest-b"} },
+		"scip artifact digests empty": func(c *Config) { c.SCIPArtifactDigests = nil },
+		"dependency language":         func(c *Config) { c.DependencyLanguage = "go" },
+		"gitlab host":                 func(c *Config) { c.GitlabHost = "gitlab.acme.example" },
 	}
 	for name, change := range mutate {
 		config := baseConfig()

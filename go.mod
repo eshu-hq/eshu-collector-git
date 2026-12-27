@@ -9,14 +9,17 @@ require (
 	github.com/eshu-hq/eshu-sdk/parsercontract v0.1.0
 	github.com/eshu-hq/eshu-sdk/runtimecontract v0.1.0
 	github.com/hashicorp/hcl/v2 v2.24.0
+	github.com/scip-code/scip/bindings/go/scip v0.7.0
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/metric v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/sdk/metric v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
 	golang.org/x/crypto v0.60.0
+	golang.org/x/mod v0.42.0
 	golang.org/x/net v0.64.0
 	golang.org/x/sys v0.50.0
+	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -36,7 +39,6 @@ require (
 	github.com/mattn/go-pointer v0.0.1 // indirect
 	github.com/mitchellh/go-wordwrap v1.0.1 // indirect
 	github.com/pelletier/go-toml/v2 v2.3.1 // indirect
-	github.com/scip-code/scip/bindings/go/scip v0.7.0 // indirect
 	github.com/sourcegraph/beaut v0.0.0-20240611013027-627e4c25335a // indirect
 	github.com/tree-sitter-grammars/tree-sitter-kotlin v1.1.0 // indirect
 	github.com/tree-sitter/go-tree-sitter v0.25.0 // indirect
@@ -56,9 +58,7 @@ require (
 	github.com/zclconf/go-cty v1.18.0 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/otel/log v1.48.0 // indirect
-	golang.org/x/mod v0.42.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	golang.org/x/tools v0.52.0 // indirect
-	google.golang.org/protobuf v1.36.12 // indirect
 )

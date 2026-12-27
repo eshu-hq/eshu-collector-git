@@ -8,7 +8,7 @@ Standalone Git repository satellite collector for [Eshu](https://github.com/eshu
 flowchart LR
   Host["Eshu Host\n(collector-sdk/v1alpha4)"] -- "stdin: Request JSON\n(repo + optional cred)" --> Sat["eshu-collector-git-satellite"]
   Sat --> WS["workspace\n(clone / fetch / managed copy / delta)"]
-  WS --> Disc["discovery + eshu-parser v0.1.0\n+ SCIP + content-store redaction"]
+  WS --> Disc["discovery + eshu-parser v0.1.0\n+ prebuilt .scip + pure-Go go/types + content-store redaction"]
   Disc --> FB["fact builder\n(code, docs, catalog, IaC, owners, submodules)"]
   FB -- "stdout: NDJSON frames\n(fact / status / terminal)" --> Host
 ```
@@ -49,7 +49,12 @@ Binary: `/usr/local/bin/eshu-collector-git-satellite`
 | `credentials` (`username`, `token`, `ssh_private_key`, `ssh_known_hosts`) | Stdin-only authentication injected ephemerally per git invocation (never logged, never written to `.git/config`). |
 | `delta_baseline_commit_sha`, `delta_union_base_commit_sha`, `delta_incremental`, `file_targets`, `deleted_relative_paths` | Delta snapshot targets and tombstones with automatic full-snapshot fallback. `delta_incremental` defaults to `false`; when `true` with git baselines, diffs `delta_baseline_commit_sha..HEAD` under the 50% cumulative valve over `delta_union_base_commit_sha..HEAD` and stamps `delta_incremental: true` on the repository fact. |
 | `reconcile`, `reconcile_reason`, `max_skips`, `active_generation` | Pure preparse skip/stamp decision returning `unchanged` when content identity matches. |
-| `parse_workers`, `emit_dataflow`, `scip_enabled`, `scip_languages`, `ignored_path_globs`, `preserved_path_globs` | Discovery, parser concurrency, SCIP, and dataflow options. |
+| `parse_workers`, `emit_dataflow`, `scip_enabled`, `scip_languages`, `scip_artifact_paths`, `go_types_enabled`, `ignored_path_globs`, `preserved_path_globs` | Discovery, parser concurrency, SCIP CLI/artifact intake (`[]string`), pure-Go `go/types` toggle (tri-state, defaults to `true`), and dataflow options. |
+
+## Prebuilt CI `.scip` Ingestion and Pure-Go `go/types`
+
+1. **Prebuilt CI `.scip` artifacts (`internal/repo/git/scipprebuilt`)**: Automatically discovers `.scip` protobuf files at repo-local locations (`index.scip`, `*.scip`, `.eshu/*.scip`, `.scip/*.scip`, symlink-contained inside the repository root) and explicit `scip_artifact_paths` (`ESHU_SCIP_ARTIFACT_PATHS` CSV env fallback). Enforces `128 MiB` per-file and `16` per-repo caps, validates document paths and definition line bounds, emits `CALLS`/`REFERENCES` (`resolution_method="scip"`) and `IMPLEMENTS` (`implemented_interfaces_resolution_method="scip"`), stamps `exact_resolution_covered`/`exact_resolution_source`, and records `eshu_dp_collector_scip_artifacts_ingested_total`, `eshu_dp_collector_scip_artifacts_skipped_total`, and `eshu_dp_collector_scip_edges_emitted_total`.
+2. **Pure-Go `go/types` pass (`internal/repo/git/gotypes`)**: Enabled by default (`go_types_enabled: false` or `ESHU_GO_TYPES_ENABLED=false` disables). Type-checks intra-repo Go packages without an external `go` binary, emits compiler-proven `CALLS`/`REFERENCES` (`resolution_method="declared"`), structural `IMPLEMENTS`, Go framework roots (`gin`, `echo`, `fiber`), Go test roots (`Test*`, `Benchmark*`, `Fuzz*`, `Example*`, `TestMain`), and per-scope exactness blockers (`go_reflection_unresolved`, `go_unsafe_pointer`, `go_build_tag_excluded`, `go_cgo_unresolved`, `go_assembly_unresolved`, `go_unmodeled_framework`, `go_types_incomplete`). Validated `.scip` coverage clears `go_types_incomplete` per file while preserving dynamic blockers.
 
 ## Development
 

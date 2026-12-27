@@ -38,6 +38,7 @@ const (
 	MetricDimensionSkipReason            = sdktelemetry.MetricDimensionSkipReason
 	MetricDimensionCloudFormationSection = "section"
 	MetricDimensionSourceFileKind        = "source_file_kind"
+	MetricDimensionEdgeKind              = "edge_kind"
 
 	GitRetryScopeSweep = sdktelemetry.GitRetryScopeSweep
 
@@ -47,6 +48,8 @@ const (
 	SnapshotStageParse                    = sdktelemetry.SnapshotStageParse
 	SnapshotStageMaterialize              = sdktelemetry.SnapshotStageMaterialize
 	SnapshotStageValueFlowEvidence        = sdktelemetry.SnapshotStageValueFlowEvidence
+	SnapshotStagePrebuiltSCIP             = "prebuilt_scip"
+	SnapshotStageGoTypes                  = "go_types"
 
 	SpanCollectorSnapshotStage         = sdktelemetry.SpanCollectorSnapshotStage
 	SpanTerraformStateDiscoveryResolve = sdktelemetry.SpanTerraformStateDiscoveryResolve
@@ -105,4 +108,9 @@ func AttrSourceSystem(v string) attribute.KeyValue {
 // AttrSourceFileKind returns a source_file_kind OTel attribute.
 func AttrSourceFileKind(v string) attribute.KeyValue {
 	return attribute.String(MetricDimensionSourceFileKind, v)
+}
+
+// AttrEdgeKind returns an edge_kind OTel attribute.
+func AttrEdgeKind(v string) attribute.KeyValue {
+	return attribute.String(MetricDimensionEdgeKind, v)
 }
