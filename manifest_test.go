@@ -51,8 +51,8 @@ func TestManifestMatchesEmbeddedAndIsSeedable(t *testing.T) {
 	if doc.Metadata.ID != "dev.eshu.collector.git" {
 		t.Fatalf("metadata.id = %q, want dev.eshu.collector.git", doc.Metadata.ID)
 	}
-	if doc.Metadata.Version != "0.3.2" {
-		t.Fatalf("metadata.version = %q, want 0.3.2", doc.Metadata.Version)
+	if doc.Metadata.Version != "0.3.3" {
+		t.Fatalf("metadata.version = %q, want 0.3.3", doc.Metadata.Version)
 	}
 	if len(doc.Spec.CollectorKinds) != 1 || doc.Spec.CollectorKinds[0] != "git" {
 		t.Fatalf("spec.collectorKinds = %v, want [git]", doc.Spec.CollectorKinds)

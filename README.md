@@ -33,7 +33,7 @@ echo '{"protocol_version":"collector-sdk/v1alpha4","claim":{"component_id":"dev.
 flowchart LR
   Host["Eshu Host\n(collector-sdk/v1alpha4)"] -- "stdin: Request JSON\n(repo + optional cred)" --> Sat["eshu-collector-git-satellite"]
   Sat --> WS["workspace\n(clone / fetch / managed copy / delta)"]
-  WS --> Disc["discovery + eshu-parser v0.2.1\n+ prebuilt .scip + pure-Go go/types + content-store redaction"]
+  WS --> Disc["discovery + eshu-parser v0.3.0\n+ prebuilt .scip + pure-Go go/types + content-store redaction"]
   Disc --> FB["fact builder\n(code, docs, catalog, IaC, owners, submodules)"]
   FB -- "stdout: NDJSON frames\n(fact / status / terminal)" --> Host
 ```
