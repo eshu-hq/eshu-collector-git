@@ -421,12 +421,9 @@ func enclosingDefinition(line int, definitions []*scippb.Occurrence) (string, in
 	bestSpan := -1
 	for _, occurrence := range definitions {
 		defLine := occurrenceLine(occurrence)
-		if enc := occurrence.GetEnclosingRange(); len(enc) >= 3 {
-			start := int(enc[0]) + 1
-			end := start
-			if len(enc) >= 4 {
-				end = int(enc[2]) + 1
-			}
+		if enc, ok := occurrence.EnclosingSourceRange(); ok {
+			start := int(enc.Start.Line) + 1
+			end := int(enc.End.Line) + 1
 			if line >= start && line <= end {
 				span := end - start
 				if bestSpan == -1 || span < bestSpan {
@@ -446,10 +443,14 @@ func enclosingDefinition(line int, definitions []*scippb.Occurrence) (string, in
 }
 
 func occurrenceLine(occurrence *scippb.Occurrence) int {
-	if len(occurrence.GetRange()) == 0 {
+	if occurrence == nil {
 		return 0
 	}
-	return int(occurrence.GetRange()[0]) + 1
+	r, ok := occurrence.SourceRange()
+	if !ok {
+		return 0
+	}
+	return int(r.Start.Line) + 1
 }
 
 func normalizeDocPath(rel string) string {
