@@ -102,7 +102,7 @@ func GitmodulesFileMetasForPaths(repoPath string, relativePaths []string, commit
 // (see noteSubmoduleCandidate) and sends one submodule.pin fact per declared
 // submodule entry. A no-op when candidates carries no ".gitmodules" body.
 //
-// Each entry's PinnedSHA (issue #5420 Phase 2b) is resolved against the
+// Each entry's PinnedSHA is resolved against the
 // snapshot's selected commit via gitSubmoduleGitlinkSHA, threaded through
 // FixtureContext.PinnedSHAResolver. An empty commitSHA keeps the HEAD fallback
 // for direct and legacy snapshots. Reading a gitlink is a purely local tree

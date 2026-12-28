@@ -14,7 +14,7 @@ import (
 
 // DefaultRefreshWait is the longest a retry waits for a RefreshRequester's
 // lookup after a resolve or connect failure. The per-host address cache
-// (#8092) owns the real lookup deadline; this bound keeps the hook from
+// owns the real lookup deadline; this bound keeps the hook from
 // stretching a retry if it ever returns a channel that never closes.
 const DefaultRefreshWait = 5 * time.Second
 
@@ -66,7 +66,7 @@ func (f *Failure) Error() string { return f.Err.Error() }
 // Unwrap returns the underlying error.
 func (f *Failure) Unwrap() error { return f.Err }
 
-// RefreshRequester is the hook the per-host address cache (#8092) plugs
+// RefreshRequester is the hook the per-host address cache plugs
 // into. After a failure the closed trigger set names (shouldRefreshAddresses)
 // the loop calls RequestRefresh with the provider host. The call must not
 // block. The returned channel, when not nil, closes when the lookup finishes,
@@ -134,7 +134,7 @@ func sleepContext(ctx context.Context, d time.Duration) error {
 	case <-timer.C:
 		// A timer that fires as the context ends can win the select; the
 		// context check keeps a shutdown from reading as a completed
-		// sleep (note N6 on #8091).
+		// sleep.
 		return ctx.Err() //nolint:wrapcheck // the context error is the shutdown signal itself
 	}
 }
@@ -147,7 +147,7 @@ func jitterBackoff(base time.Duration) time.Duration {
 }
 
 // RunRetrying runs a network git command under its deadline and retries a
-// retryable connectivity failure (#8091): attempt, classify, and if the class
+// retryable connectivity failure: attempt, classify, and if the class
 // is retryable, the command has attempts left, and the sweep budget has a
 // retry, wait the jittered backoff and attempt again with a fresh deadline.
 // Any other failure, and a failure with no budget left, is final on that
@@ -240,7 +240,7 @@ func takeRetry(sweep *sweepState) (willRetry, exhausted bool) {
 // DefaultRefreshWait. It reports true when the context ended first: the caller
 // is shutting down and the retry must not start. The context is re-checked
 // after a refresh or timer win, because select may pick that case when both
-// are ready (note N6 on #8091).
+// are ready.
 func waitForRefresh(ctx context.Context, refreshed <-chan struct{}) bool {
 	timer := time.NewTimer(DefaultRefreshWait)
 	defer timer.Stop()

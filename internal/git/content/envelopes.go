@@ -155,7 +155,7 @@ func RepositoryFactEnvelope(
 	reconcile bool,
 	// emptyScope declares the scope genuinely fileless: the collector walked
 	// the scope and observed zero files, so a file-less materialization is
-	// genuine emptiness rather than facts gone missing (issues #8657/#8668).
+	// genuine emptiness rather than facts gone missing.
 	// The writer-side conditional retract honors it as the escape hatch.
 	emptyScope bool,
 ) facts.Envelope {

@@ -202,8 +202,8 @@ func (p collectorGitignorePattern) matchesGlob(rel string) bool {
 
 // isCollectorTrackedFile reports whether rel — a path already relative to
 // the repo root the tracked set was resolved against — is a member of
-// tracked (issue #5591). A nil/empty tracked set (no resolver, or the
-// resolver reported ok=false) always reports false, matching the pre-#5591
+// tracked. A nil/empty tracked set (no resolver, or the
+// resolver reported ok=false) always reports false, matching the pre-
 // behavior of not knowing which files git tracks.
 func isCollectorTrackedFile(rel string, tracked map[string]struct{}) bool {
 	if len(tracked) == 0 {
@@ -215,7 +215,7 @@ func isCollectorTrackedFile(rel string, tracked map[string]struct{}) bool {
 }
 
 // collectorTrackedPathsUnderDir reports whether any path in tracked is
-// dirRel itself or lives beneath it (issue #5591). shouldSkipFilesystemEntry
+// dirRel itself or lives beneath it. shouldSkipFilesystemEntry
 // uses this before pruning a whole directory on a gitignore match: a
 // directory-level prune (filepath.SkipDir) would hide every file beneath it,
 // including a tracked file that a per-file gitignore check would otherwise

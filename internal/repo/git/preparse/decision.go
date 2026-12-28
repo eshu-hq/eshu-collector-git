@@ -13,7 +13,7 @@ import "strings"
 const (
 	// ReasonIntervalElapsed is the daily sweep reason.
 	ReasonIntervalElapsed = "interval_elapsed"
-	// ReasonGraphDirty is the uncovered-graph-writer repair reason (#7389).
+	// ReasonGraphDirty is the uncovered-graph-writer repair reason.
 	ReasonGraphDirty = "graph_dirty"
 )
 
@@ -22,10 +22,10 @@ const (
 type Outcome string
 
 // The closed outcome set. Decide returns the first twelve, or OutcomeStamped
-// for a proven first-sweep stamp (#8095). Run replaces OutcomeSkipped and
+// for a proven first-sweep stamp. Run replaces OutcomeSkipped and
 // OutcomeStamped with the store's answer: OutcomeSkipped and OutcomeStamped (a
 // real re-open) and OutcomeReprojectionPending (a re-open already in flight) do
-// not parse; every other outcome parses as before #7978's follow-up.
+// not parse; every other outcome parses as before's follow-up.
 const (
 	// OutcomeSkipped: identity equal at the active commit; the parse is skipped
 	// and the active generation is re-projected.
@@ -37,7 +37,7 @@ const (
 	// OutcomeNoActiveFull: the scope has no active generation.
 	OutcomeNoActiveFull Outcome = "no_active_full"
 	// OutcomeDeltaActive: the active generation is a delta; a full snapshot
-	// never equals it, so the store stores a full (parity with #7978).
+	// never equals it, so the store stores a full (parity with).
 	OutcomeDeltaActive Outcome = "delta_active"
 	// OutcomeHeadMoved: the remote head is not the active generation's commit.
 	OutcomeHeadMoved Outcome = "head_moved"
@@ -64,7 +64,7 @@ const (
 	// delta, or the commit or identity changed), so the collector parses in the
 	// same cycle (review F-3).
 	OutcomeReprojectionSuperseded Outcome = "reprojection_superseded"
-	// OutcomeStamped: the opt-in first-sweep stamp (#8095) wrote the identity
+	// OutcomeStamped: the opt-in first-sweep stamp wrote the identity
 	// for a proven unchanged repository without a full parse and re-projected
 	// the active generation. The re-projection stamps preparse_skips 0, so a
 	// stamp counts as a parse for the valve.
@@ -114,7 +114,7 @@ type Input struct {
 	// MaxSkips is the valve: 0 never skips; N > 0 parses at least every N
 	// intervals (N-1 skips after each parse).
 	MaxSkips int
-	// StampWithoutParse is the opt-in first-sweep stamp (#8095,
+	// StampWithoutParse is the opt-in first-sweep stamp (,
 	// ESHU_REPO_RECONCILE_STAMP_IDENTITY_WITHOUT_PARSE): off by default, so an
 	// unchanged repository with no stored identity parses once to stamp one.
 	StampWithoutParse bool
@@ -146,7 +146,7 @@ func submoduleAndValveGuards(in Input) (Outcome, bool) {
 // allows the skip. Any doubt parses: a wrong skip keeps stale facts, a wrong
 // parse costs CPU.
 func Decide(in Input, clean func() (bool, error)) Outcome {
-	// stamp is a first-sweep stamp candidate (#8095): the setting is on, the
+	// stamp is a first-sweep stamp candidate: the setting is on, the
 	// stored proof matches the running collector, and the stored identity is
 	// empty while the current one is known. It still runs every later guard,
 	// including the clean-tree check, and any refusal parses.

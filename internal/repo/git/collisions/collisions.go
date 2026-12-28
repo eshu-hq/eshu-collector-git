@@ -27,7 +27,7 @@ const basenameCollisionPathSampleLimit = 5
 // legitimately share a basename (org-a/utils and org-b/utils, or monorepo
 // common/ directories), so a collision is a prompt to inspect the logged paths,
 // not proof of duplication. The motivating case is accidental nesting or
-// recursive copies (e.g. repos/repos/repos/… as in issue #3677): there the same
+// recursive copies (e.g. repos/repos/repos/… as in): there the same
 // basename appears at multiple depths and the counter advances, making the
 // 4× inflation visible from metrics and logs rather than requiring post-hoc
 // database forensics.

@@ -14,7 +14,7 @@ import (
 var urlToken = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*://\S+$`)
 
 // redactURLKey applies the userinfo-only rule to the value of a URL-valued
-// listed key (#8833, the #8812 binding comment): when the value is exactly one
+// listed key (the binding comment): when the value is exactly one
 // URL, only its userinfo becomes REDACTED_<finding_kind>, so the scheme, host,
 // port, and path stay readable. Everything else fails closed to the
 // credential-key rule, which replaces the whole value: an empty or block-scalar

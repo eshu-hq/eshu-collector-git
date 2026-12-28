@@ -205,7 +205,7 @@ func (s NativeRepositorySnapshotter) logDiscoveryStats(ctx context.Context, repo
 
 	logger.InfoContext(ctx, "discovery stats", attrs...)
 
-	// Each tracked-but-eshuignored file (issue #5591) gets its own log line
+	// Each tracked-but-eshuignored file gets its own log line
 	// rather than folding an unbounded path list into the aggregate stats
 	// line above: .eshuignore remains a deliberate operator opt-out that can
 	// skip a file git tracks, and that skip must stay individually visible.
@@ -215,8 +215,8 @@ func (s NativeRepositorySnapshotter) logDiscoveryStats(ctx context.Context, repo
 }
 
 // logTrackedFileSkippedByEshuIgnore logs, at INFO level, a single git-tracked
-// file that repo-local .eshuignore rules skipped (issue #5591). Unlike
-// .gitignore, which #5591 makes defer to git's own tracked set, .eshuignore
+// file that repo-local .eshuignore rules skipped. Unlike
+// .gitignore, which makes defer to git's own tracked set, .eshuignore
 // remains a deliberate operator opt-out that can still skip a tracked file —
 // but that skip must stay individually visible rather than disappearing into
 // an aggregate count, so operators can distinguish an intentional exclusion
@@ -304,7 +304,7 @@ func (s NativeRepositorySnapshotter) now() time.Time {
 }
 
 // symlinkTargetSkipReason is the content skip reason for a symlink whose
-// resolved target failed admission (#8809). It surfaces as skip_reason
+// resolved target failed admission. It surfaces as skip_reason
 // "content:symlink_target" and log key files_skipped.content.symlink_target.
 const symlinkTargetSkipReason = "symlink_target"
 
@@ -316,7 +316,7 @@ func resolveNativeSnapshotFileSet(
 	// Resolve the root once so every later use agrees with the symlink target
 	// containment check, which measures resolved targets against the resolved
 	// root. A caller that hands in a symlinked root would otherwise relativize
-	// CODEOWNERS and .gitmodules targets against the wrong prefix (#8809).
+	// CODEOWNERS and .gitmodules targets against the wrong prefix.
 	if resolvedRoot, evalErr := filepath.EvalSymlinks(repoPath); evalErr == nil {
 		repoPath = resolvedRoot
 	}
@@ -371,7 +371,7 @@ func addDroppedSymlinks(stats *discovery.DiscoveryStats, n int) {
 // symlinkAdmission is the one symlink rule both sync modes apply: full
 // discovery calls it from the walk matcher and the --file-targets path calls it
 // for each target, so a link cannot be dropped by one mode and indexed by the
-// other (#8809). repoPath must already be resolved with filepath.EvalSymlinks;
+// other. repoPath must already be resolved with filepath.EvalSymlinks;
 // both callers resolve it once at the top, and the containment check compares
 // resolved targets against it without resolving it again.
 type symlinkAdmission struct {

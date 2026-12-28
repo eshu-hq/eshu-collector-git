@@ -303,7 +303,7 @@ func (s NativeRepositorySnapshotter) parseRepositoryFile(
 	// reuses them without a second physical disk read during ParsePath) and
 	// to shapeFileFromParsed for the content snapshot. This eliminates the
 	// 2N→N physical-read amplification for the N-file parse+shape path
-	// (#4851). The refcount contract (PrimeSource first-writer-wins +
+	// . The refcount contract (PrimeSource first-writer-wins +
 	// ClearSource releases at refs≤0) makes this safe for concurrent parse
 	// workers on distinct paths.
 	body, bodyErr := shared.ReadFileCapped(job.path)
@@ -388,7 +388,7 @@ const cloudformationPositionFallbackDisproportionateThreshold = 20
 // recordCloudFormationPositionFallbacks emits the bounded
 // CloudFormationPositionFallbacks counter for every degraded-position row the
 // YAML CloudFormation adapter recorded in
-// parsed["cloudformation_position_fallbacks"] (issue #5328): a per-entity or
+// parsed["cloudformation_position_fallbacks"]: a per-entity or
 // per-section case where the real yaml.v3 Node.Line walk could not resolve a
 // CloudFormation entity's own line and fell back to the section header line
 // or the document-root line instead. Best-effort: a nil Instruments is a

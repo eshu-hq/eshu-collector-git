@@ -12,7 +12,7 @@ import (
 )
 
 // gitTrackedFiles resolves the set of repo-relative, slash-separated paths
-// git tracks in the repository rooted at gitDir (issue #5591): git applies
+// git tracks in the repository rooted at gitDir: git applies
 // .gitignore only to UNTRACKED paths, so a file `git add -f`d past a
 // .gitignore rule stays tracked (`git ls-files` still lists it) even though
 // eshu's discovery previously applied .gitignore as a pure pattern filter
@@ -34,7 +34,7 @@ import (
 // repository has no commits yet (an unborn HEAD still has an empty-but-valid
 // index, so this case is unlikely in practice but is not special-cased).
 // Callers MUST treat ok=false as "tracked status unknown" and fall back to
-// their pre-#5591 behavior — gitignore filtering with no tracked-file
+// their pre- behavior — gitignore filtering with no tracked-file
 // exception — never as "nothing is tracked."
 func gitTrackedFiles(ctx context.Context, gitDir string) (map[string]struct{}, bool) {
 	command := newGitCommand(ctx, "-C", gitDir, "ls-files", "-z")
@@ -75,7 +75,7 @@ func parseGitTrackedPaths(output []byte) map[string]struct{} {
 // definition. The collector package cannot import that unexported check, and
 // buildGitTrackedResolver needs an equivalent test to decide whether dir IS a
 // git checkout (safe to run ls-files there directly) or a plain-filesystem
-// managed copy that carries no .git of its own (issue #5649; see
+// managed copy that carries no .git of its own (; see
 // buildGitTrackedResolver).
 func hasGitDirMarker(dir string) bool {
 	info, err := os.Stat(filepath.Join(dir, ".git"))
@@ -86,12 +86,12 @@ func hasGitDirMarker(dir string) bool {
 }
 
 // buildGitTrackedResolver builds a discovery.Options.GitTrackedResolver
-// closure for one repository snapshot (issue #5591). scanRoot is the root
+// closure for one repository snapshot. scanRoot is the root
 // discovery.ResolveRepositoryFileSetsWithStats walks — SnapshotRepository's
 // repoPath; gitTreePath is the git checkout backing that scan root: equal to
 // scanRoot in ordinary git-sync mode, but the SOURCE checkout in filesystem
 // managed-copy mode, where the copy under scanRoot has no .git of its own
-// (issue #5649) — attachFilesystemGitTreePaths is what populates
+// — attachFilesystemGitTreePaths is what populates
 // SelectedRepository.GitTreePath with that source path.
 //
 // discovery groups discovered files by the nearest repository root under
@@ -110,7 +110,7 @@ func hasGitDirMarker(dir string) bool {
 //     same scanRoot-relative path under gitTreePath (copyRepositoryTree
 //     mirrors the source tree 1:1) and run ls-files there.
 //  4. Anything else — gitTreePath empty/blank, or repoRoot outside scanRoot —
-//     reports ok=false: tracked status unknown, caller keeps its pre-#5591
+//     reports ok=false: tracked status unknown, caller keeps its prior
 //     behavior.
 //
 // logger receives a WARN when — and only when — case 1 applies but
@@ -120,10 +120,10 @@ func hasGitDirMarker(dir string) bool {
 // git repo" case. Without that warning, discovery falls back to
 // pattern-only .gitignore filtering with nothing telling the operator a
 // tracked file might be silently dropped again — recreating the exact
-// silent-failure class issue #5591 fixes. Cases 2-4 never warn: a directory
+// silent-failure class fixes. Cases 2-4 never warn: a directory
 // with no .git marker of its own (a managed copy, or a scan root that simply
 // isn't a git checkout) is the legitimate, expected shape ok=false already
-// covered before #5591. logger may be nil; a nil logger defaults to
+// covered before. logger may be nil; a nil logger defaults to
 // slog.Default() only at the point a warning actually fires.
 func buildGitTrackedResolver(
 	ctx context.Context,
@@ -166,7 +166,7 @@ func buildGitTrackedResolver(
 // warnGitTrackedFilesUnavailable logs, at WARN level, that gitDir has its own
 // ".git" marker — so `git ls-files` was expected to succeed — but
 // gitTrackedFiles still reported ok=false. This is the operator-diagnosability
-// half of the #5591 fix: .gitignore filtering falls back to pattern-only
+// half of the fix: .gitignore filtering falls back to pattern-only
 // matching in this case, and without this log nothing tells the operator that
 // happened, or why.
 func warnGitTrackedFilesUnavailable(ctx context.Context, logger *slog.Logger, gitDir string) {

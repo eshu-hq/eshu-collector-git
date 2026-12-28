@@ -12,7 +12,7 @@ import (
 // collectorTrackedResolver lazily and memoized resolves git-tracked file sets
 // for the filesystem managed-copy walk (copyRepositoryTree), keyed by the
 // NEAREST enclosing git root for each queried path — not always walkRoot
-// (issue #5658 P1a). A nested repository inside a filesystem-source checkout
+// (P1a). A nested repository inside a filesystem-source checkout
 // (e.g. a submodule directory with its own ".git") has its own tracked set,
 // distinct from the outer repo's: the outer repo's own `git ls-files` lists
 // the nested repo's gitlink path (e.g. "modules/nested") but NOT that nested
@@ -26,7 +26,7 @@ import (
 // it walks the raw FilesystemRoot, which may span multiple repos or no git
 // checkout at all.
 //
-// Resolution is lazy and memoized twice over (issue #5658 P1b):
+// Resolution is lazy and memoized twice over (P1b):
 //   - rootByDir memoizes the upward nearest-git-root walk per directory, so
 //     repeated queries for files in the same directory never re-walk it.
 //   - setByRoot memoizes resolve(root) per git root, so a root with more than
@@ -64,7 +64,7 @@ type collectorTrackedResolver struct {
 
 // trackedFile reports whether fullPath — an absolute file path somewhere
 // under r.walkRoot — is tracked by the nearest enclosing git repository
-// (issue #5591, #5658 P1a). A nil receiver reports false.
+// (P1a). A nil receiver reports false.
 func (r *collectorTrackedResolver) trackedFile(fullPath string) bool {
 	if r == nil {
 		return false
@@ -80,7 +80,7 @@ func (r *collectorTrackedResolver) trackedFile(fullPath string) bool {
 // trackedUnderDir reports whether any path the nearest enclosing git
 // repository tracks lives at or beneath dirPath — an absolute directory path
 // somewhere under r.walkRoot, and possibly itself a nested repository root
-// (issue #5591, #5658 P1a). shouldSkipFilesystemEntry uses this before
+// (P1a). shouldSkipFilesystemEntry uses this before
 // pruning a whole directory on a gitignore match: a directory-level prune
 // would hide every tracked file beneath it too. A nil receiver reports false.
 func (r *collectorTrackedResolver) trackedUnderDir(dirPath string) bool {
@@ -103,9 +103,9 @@ func (r *collectorTrackedResolver) trackedUnderDir(dirPath string) bool {
 // that way because it groups by nearest repo root. The managed copy did not, so
 // an untracked file inside a nested repo that only the OUTER .gitignore matched
 // was dropped from the copy while discovery kept it: the same file present or
-// absent depending on which path looked at it (issue #5667).
+// absent depending on which path looked at it.
 //
-// A nil receiver falls back to the walked root, which is the pre-#5667
+// A nil receiver falls back to the walked root, which is the pre-
 // behaviour and the only sound answer when no resolver exists to find a
 // nearer one.
 func (r *collectorTrackedResolver) ignoreRootFor(fullPath string, fallbackRoot string) string {
@@ -158,12 +158,12 @@ func (r *collectorTrackedResolver) nearestGitRoot(startDir string) string {
 
 // trackedSetForRoot resolves (and memoizes) the tracked file set for one git
 // root, calling r.resolve at most once per root regardless of how many
-// trackedFile/trackedUnderDir queries land on it (issue #5658 P1b). A failed
+// trackedFile/trackedUnderDir queries land on it (P1b). A failed
 // resolution stores nil and, when root has its own ".git" marker (so
 // `git ls-files` was expected to succeed), fires the same
 // warnGitTrackedFilesUnavailable WARN buildGitTrackedResolver's case 1 uses —
 // this is the filesystem managed-copy path's mirror of that diagnosability
-// guarantee (issue #5591 P2).
+// guarantee.
 func (r *collectorTrackedResolver) trackedSetForRoot(root string) map[string]struct{} {
 	if tracked, attempted := r.setByRoot[root]; attempted {
 		return tracked

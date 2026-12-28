@@ -36,9 +36,9 @@ var contentEntityBuckets = []entityBucketMapping{
 	// in go/internal/reducer/code/semantic/materialization_helpers.go, and the
 	// MERGE (n:Variable {uid}) in
 	// go/internal/storage/cypher/semantic/entity/statements.go. Full reasoning:
-	// #5156 (retired evidence record). The
+	//  (retired evidence record). The
 	// pinned set is canonicalEntityPhaseSkipOwners in
-	// go/internal/projector/canonical/unwritten_entity_labels_test.go (#6206),
+	// go/internal/projector/canonical/unwritten_entity_labels_test.go,
 	// and it means "no SOURCE-LOCAL writer", not "no writer at all";
 	// re-enabling plain-Variable projection means moving that pin with
 	// golden-corpus proof.
@@ -121,20 +121,20 @@ var contentEntityBuckets = []entityBucketMapping{
 	// frozen-table invariant.
 	{bucket: "helm_value_definitions", label: "HelmValueDefinition"},
 	{bucket: "helm_template_value_usages", label: "HelmTemplateValueUsage"},
-	// sql_migrations (SqlMigration, #5346): one entity per recognized migration
+	// sql_migrations (SqlMigration): one entity per recognized migration
 	// file, with its forward touches nested under migration_targets metadata.
 	// Appended at the end per the frozen-table invariant.
 	{bucket: "sql_migrations", label: "SqlMigration"},
 	// Flux typed entities: the source.toolkit.fluxcd.io source CRs
 	// (GitRepository/OCIRepository/Bucket) plus the previously
 	// evidence-only FluxKustomization bucket, now promoted to graph nodes
-	// (issue #5360 PR A). Appended at the end per the frozen-table
+	//  (PR A). Appended at the end per the frozen-table
 	// invariant.
 	{bucket: "flux_kustomizations", label: "FluxKustomization"},
 	{bucket: "flux_git_repositories", label: "FluxGitRepository"},
 	{bucket: "flux_oci_repositories", label: "FluxOCIRepository"},
 	{bucket: "flux_buckets", label: "FluxBucket"},
-	// Flux HelmRelease/HelmRepository typed entities (issue #5483 C1),
+	// Flux HelmRelease/HelmRepository typed entities (C1),
 	// mirroring PR A's Flux typed-entity promotion above. Appended at the end
 	// per the frozen-table invariant.
 	{bucket: "flux_helm_releases", label: "FluxHelmRelease"},

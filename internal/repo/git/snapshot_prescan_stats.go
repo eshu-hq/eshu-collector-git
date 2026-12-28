@@ -23,12 +23,12 @@ import (
 // pre_scan git_snapshot_native.go structured log
 // (language_prescan_summary). This mirrors the existing parse-stage
 // language_parse_summary shape and naming so operators and dashboards can
-// pivot language cost across both stages the same way (#4767).
+// pivot language cost across both stages the same way.
 //
 // stats reflects only files that actually dispatched to a language
 // pre-scanner (see parser.PreScanFileStat and preScanPathResult.stat). On a
 // full ingest, php/js/ts/tsx derive their ImportsMap contribution from the
-// parse stage instead of running a dedicated pre_scan pass (#4764), so those
+// parse stage instead of running a dedicated pre_scan pass, so those
 // languages legitimately contribute no samples here; the summary reflects
 // only the pre_scan work that actually ran, never a fabricated duration for a
 // pass that did not execute.
@@ -49,7 +49,7 @@ func preScanLanguageSummary(
 	return languageStats.summaries()
 }
 
-// recordFingerprintStats emits the #6835 code-divergence telemetry for one
+// recordFingerprintStats emits the code-divergence telemetry for one
 // parsed file: the fingerprinted-vs-skipped counter by outcome, skip reason,
 // and language, plus the per-file fingerprint-time histogram. Payloads from
 // before fingerprint emission carry no StatsKey and stay silent.
@@ -80,7 +80,7 @@ func (s NativeRepositorySnapshotter) recordFingerprintStats(ctx context.Context,
 }
 
 // skipPreScanGrownFiles folds the files the import pre-scan skipped into the
-// snapshot as oversize skips and returns parserFiles without them (#8986). A
+// snapshot as oversize skips and returns parserFiles without them. A
 // skipped file was under the read cap when discovery sized it and grew past it
 // before pre-scan read it. It is treated like a file discovery found over the
 // cap: it is listed in OversizeSkippedFiles with its current size, counted

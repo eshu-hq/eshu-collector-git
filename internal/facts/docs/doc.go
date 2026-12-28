@@ -7,14 +7,14 @@
 // source-ACL state vocabulary, and the Encode* functions that map each
 // payload onto its sdk/go/factschema documentation/v1 encoder.
 //
-// The family moved out of go/internal/facts in issue #6776 and its exported
+// The family moved out of go/internal/facts and its exported
 // names lost the redundant Documentation prefix (docs/internal/naming.md
 // rule 4): what the facts root spelled DocumentationSourcePayload is
 // [SourcePayload] here, and EncodeDocumentationSection is [EncodeSection].
 // Every pre-move spelling used to be reachable as facts.Documentation*
 // through the root's transitional compat_docs.go, which aliased these
 // declarations rather than redefining them. That surface was retired in
-// #6950 batch 3 once the last caller moved; these declarations are now the
+// batch 3 once the last caller moved; these declarations are now the
 // only spelling.
 //
 // The package is named docs, not documentation, because go/build excludes

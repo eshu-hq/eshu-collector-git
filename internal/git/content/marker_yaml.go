@@ -20,7 +20,7 @@ import (
 // spelling, or a key split across lines puts the key where no line-wise match
 // sees it, and a listed key in a flow collection can continue its value on a
 // later line at any indent, which the redactor's indent-based continuation does
-// not cover. The caller stores a metadata row instead (#8833 security review).
+// not cover. The caller stores a metadata row instead (security review).
 var errYAMLIndirection = errors.New("content body reaches a credential key through a YAML alias or an explicit key")
 
 // checkYAMLIndirection returns errYAMLIndirection for a body marker mode cannot
@@ -264,7 +264,7 @@ func opensEntry(before string) bool {
 }
 
 // valueReachesUnreplacedText reports whether a listed key's value can put text
-// on a source line that the redactor did not replace (#8833, the independent
+// on a source line that the redactor did not replace (, the independent
 // review's P1).
 //
 // The redactor replaces the value on the key's line and treats the lines after

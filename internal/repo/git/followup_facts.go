@@ -12,7 +12,7 @@ import (
 )
 
 // dataflowScannedFactEnvelope builds the per-generation marker fact emitted when
-// the value-flow gate ran (#2919). It carries no findings and no reducer_domain
+// the value-flow gate ran. It carries no findings and no reducer_domain
 // payload — it is a reconciliation signal the projector consumes so the
 // value-flow evidence domains project (and retract stale evidence) even when the
 // current generation produced no findings. The stable key is repo-scoped so the
@@ -45,7 +45,7 @@ func dataflowScannedFactEnvelope(
 // (repositoryidentity.Metadata.ID, `repository:r_<hex>`), never the repository
 // fact name or the checkout directory basename. Names are not unique across a
 // run and can end in a colon the alias normalizer cannot match, so the
-// reducer selects candidates by repository ID (#7384). The ID is also the
+// reducer selects candidates by repository ID. The ID is also the
 // `repo_id` payload field, so the key and the fact can never disagree. All
 // follow-up envelopes build the key here so no domain keeps a second
 // derivation. Selection equality is effectively on the hex suffix (the
@@ -319,7 +319,7 @@ func inheritanceMaterializationFactEnvelope(
 // codeImportRepoEdgeFactEnvelope builds the per-repository follow-up marker that
 // enqueues the code_import_repo_edge reducer domain for one git scope. The
 // domain projects repo-to-repo DEPENDS_ON edges from per-file external import
-// sources correlated to package-registry ownership (issue #3642). The stable key
+// sources correlated to package-registry ownership. The stable key
 // is repo-scoped so re-emitting the same generation is idempotent.
 func codeImportRepoEdgeFactEnvelope(
 	repoPath string,
@@ -348,7 +348,7 @@ func codeImportRepoEdgeFactEnvelope(
 
 // codeownersOwnershipFactEnvelope builds the per-repository follow-up marker
 // that triggers the codeowners_ownership reducer domain (const
-// DomainCodeownersOwnership, issue #5419 Phase 3). The handler materializes
+// DomainCodeownersOwnership, Phase 3). The handler materializes
 // canonical DECLARES_CODEOWNER edges from directly-emitted codeowners.ownership
 // facts. It is emitted unconditionally per repository, not gated on CODEOWNERS
 // presence: this makes the domain run every generation so its delta-retract
@@ -380,8 +380,8 @@ func codeownersOwnershipFactEnvelope(
 }
 
 // submodulePinFactEnvelope builds the per-repository follow-up marker that
-// triggers the submodule_pin reducer domain (const DomainSubmodulePin, issue
-// #5420 Phase 3). The handler materializes canonical PINS_SUBMODULE edges
+// triggers the submodule_pin reducer domain (const DomainSubmodulePin,
+// Phase 3). The handler materializes canonical PINS_SUBMODULE edges
 // from directly-emitted submodule.pin facts. It is emitted unconditionally
 // per repository, not gated on ".gitmodules" presence, mirroring
 // codeownersOwnershipFactEnvelope: this makes the domain run every generation
@@ -414,7 +414,7 @@ func submodulePinFactEnvelope(
 
 // runtimeDeclarationProjectionFactEnvelope builds the per-repository follow-up
 // marker that triggers the runtime_declaration_projection reducer domain
-// (issue #8816). The handler projects runtime_declaration.version facts into
+// . The handler projects runtime_declaration.version facts into
 // RuntimeDeclaration nodes. It is emitted unconditionally per repository, on
 // full and delta generations, not gated on pin-file presence: a generation
 // that deletes the last pin file emits no runtime_declaration.version fact,

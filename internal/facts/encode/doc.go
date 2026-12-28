@@ -6,7 +6,7 @@
 // and the pointer/decode helpers encoders use to build fact payloads.
 //
 // It exists to break an import cycle created by the facts-package nesting
-// (issue #6776): go/internal/facts imports its nested families (its
+// : go/internal/facts imports its nested families (its
 // schemaVersionFamilies table references cloud directly,
 // and its semantic and documentation encoders reference the docs
 // package), so a nested family cannot import the facts root back to

@@ -103,7 +103,7 @@ func markSnapshotDegraded(ctx context.Context, reason telemetry.PreparseIdentity
 }
 
 // markSnapshotDegradedOn marks ctx's note with reason when a snapshot-phase
-// helper skipped readFailures files it could not read (#7978 review F7-1).
+// helper skipped readFailures files it could not read (review F7-1).
 func markSnapshotDegradedOn(ctx context.Context, readFailures int, reason telemetry.PreparseIdentityDropReason) {
 	if readFailures > 0 {
 		markSnapshotDegraded(ctx, reason)
@@ -120,7 +120,7 @@ func (n *snapshotDegradation) degraded() (telemetry.PreparseIdentityDropReason, 
 }
 
 // identityDrop is one reason the git collector kept the pre-parse identity
-// off a generation (#7978 review F-2, F-7): the snapshot degraded, or the fact
+// off a generation (review F-2, F-7): the snapshot degraded, or the fact
 // stream could not read a file between the parse and the emit and skipped it.
 type identityDrop struct {
 	Reason       telemetry.PreparseIdentityDropReason
@@ -236,7 +236,7 @@ func errorWithoutPath(err error) string {
 
 // PreparseConfigFor builds the pre-parse configuration from the same values
 // the snapshotter parses with, plus the dependency-mode settings the fact
-// builder uses (#7978 follow-up, ruling a9-143). lookPath resolves the SCIP
+// builder uses (follow-up, ruling a9-143). lookPath resolves the SCIP
 // indexer binaries and readFile reads their content for the digest; both
 // default to the os/exec and os versions when nil.
 // TestPreparseConfigForCoversTheSnapshotter pins that every snapshotter field
@@ -291,7 +291,7 @@ func PreparseConfigFor(
 }
 
 // recordOversizeSkips logs WARN git_snapshot_file_skipped_oversize once per
-// parser file the snapshot skipped over the read cap (#8986), with the
+// parser file the snapshot skipped over the read cap, with the
 // repository, scope, and generation ids, the repository-relative path, the
 // size, and the cap. It never logs file content or the host path. The count is
 // already on eshu_dp_discovery_files_skipped_total as

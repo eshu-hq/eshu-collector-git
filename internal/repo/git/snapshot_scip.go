@@ -304,7 +304,7 @@ func shapeFileFromParsed(parsed map[string]any, relativePath string, body string
 }
 
 // parseBoundedFileMarkers lists the parser payload keys that record a
-// skipped-parse event for the #4766 per-language byte cap. Each parser
+// skipped-parse event for the per-language byte cap. Each parser
 // (javascript.Parse, php.Parse) always initializes its bucket to an empty
 // slice and only appends a row when the file exceeded the cap and the
 // tree-sitter parse was skipped entirely, so a non-empty bucket here means

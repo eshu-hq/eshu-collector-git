@@ -14,14 +14,14 @@ import (
 // module's working directory). Source:
 // https://developer.hashicorp.com/terraform/language/backend/local —
 // "path - (Optional) The path to the tfstate file. This defaults to
-// "terraform.tfstate" relative to the root module by default." Issue #5594:
+// "terraform.tfstate" relative to the root module by default.":
 // a bare `backend "local" {}` is the ordinary spelling of this default and
 // must resolve ownership the same as an explicit `path = "terraform.tfstate"`.
 const defaultTerraformLocalStatePath = "terraform.tfstate"
 
 // backendConfigLocalCandidate derives a BackendLocal DiscoveryCandidate from
 // one parsed `backend "local" {}` block, applying Terraform's own path
-// default when the attribute is absent (issue #5594). It returns ok=false —
+// default when the attribute is absent. It returns ok=false —
 // no candidate, no guess — when:
 //
 //   - repoLocalPath is blank: without the repository's checkout root there is
@@ -69,7 +69,7 @@ func backendConfigLocalCandidate(
 	// real absolute path like "/var/lib/tfstate/terraform.tfstate" into
 	// "<repoLocalPath>/<relativeDir>/var/lib/tfstate/terraform.tfstate" — a
 	// locator that can never match the real state file (review finding on
-	// #5594). Only a relative "path" (or the defaulted "terraform.tfstate")
+	// ). Only a relative "path" (or the defaulted "terraform.tfstate")
 	// is resolved against the backend block's directory.
 	statePathClean := filepath.Clean(filepath.FromSlash(statePath))
 	absoluteLocator := statePathClean

@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// The closed failure-class set of a network git command (#8091). The first
+// The closed failure-class set of a network git command. The first
 // seven classes are retryable connectivity failures; the rest are the failures a
 // retry can never fix, plus ClassOther for anything the table does not name.
 // ClassOther keeps the pre-existing git_sync_failure label so a failure the
@@ -158,12 +158,12 @@ func containsAny(text string, patterns []string) bool {
 }
 
 // refreshWording is the closed set of libcurl messages that ask the
-// per-host address cache to look the host up again (#8092). The resolver
+// per-host address cache to look the host up again. The resolver
 // lines and the connect/reset lines are the failures a stale or wrong
 // address can cause. The timeout row is curl's "Operation timed out after"
 // wording on purpose: the connect_failed class also matches the plain text
 // "operation timed out", which a local ETIMEDOUT prints too, and a local
-// timeout says nothing about the cached address (note N4 on #8091).
+// timeout says nothing about the cached address.
 var refreshWording = []string{
 	"could not resolve host",
 	"could not resolve hostname",

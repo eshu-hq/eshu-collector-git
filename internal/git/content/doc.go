@@ -13,7 +13,7 @@
 //
 // ApplyContentStore applies a parser definition's content-store policy to a
 // source body before any fact exists: store keeps it, metadata empties it, and
-// redact runs the marker redactor (closed-schema files, #8812) or the
-// allowlist-skeleton redactor (open-schema files, #8833). Every failure path
+// redact runs the marker redactor (closed-schema files) or the
+// allowlist-skeleton redactor (open-schema files). Every failure path
 // returns an empty body, never the source.
 package gitcontent

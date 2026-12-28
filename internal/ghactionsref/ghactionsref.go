@@ -97,7 +97,7 @@ func isHexDigit(r rune) bool {
 // segment is not literally `.github` (a reusable workflow must live under
 // `.github/workflows/`; GitHub does not allow any other location).
 //
-// This is issue #5526's consolidation of the two independently maintained
+// This is 's consolidation of the two independently maintained
 // implementations of this exact check:
 // relationships.reusableWorkflowRepoRef (go/internal/relationships/github_actions_evidence.go)
 // and query.githubActionsReusableWorkflowRepoRef
@@ -146,13 +146,13 @@ func ReusableWorkflowRepo(value string) string {
 // shape, `strings.Split(trimmed, "/")` puts the entire "repo@ref" text in the
 // second segment, and this function joins the first two segments verbatim --
 // so the returned slug still carries the "@ref" suffix for that shape. This
-// is issue #5526's consolidation of
+// is 's consolidation of
 // relationships.githubActionsActionRepoRef
 // (go/internal/relationships/github_actions_evidence.go), preserved exactly
-// as that function's pre-#5526 behavior, including this latent quirk: the
+// as that function's pre- behavior, including this latent quirk: the
 // evidence Details field it feeds ("action_repository") has carried a
 // trailing "@ref" for a plain two-segment action reference since before this
-// refactor, and #5526 is a behavior-preserving change, so the quirk is kept
+// refactor, and is a behavior-preserving change, so the quirk is kept
 // rather than silently fixed. The graph edge target itself is unaffected --
 // catalogMatcher.match tokenizes on non-slug characters including "@", so the
 // stray suffix does not change which repository the evidence resolves to.
@@ -213,7 +213,7 @@ func IsArtifactPath(value string) bool {
 // previously slipped through content/shape's local copy of this gate because
 // it checked only the file extension, not that a non-empty name preceded it.
 //
-// This is the single exact-path gate for issue #5568's live GitHub Actions
+// This is the single exact-path gate's live GitHub Actions
 // query surface: go/internal/content/shape (the content-entity identity
 // gate, materialize.go's isDirectGitHubActionsWorkflowPath) and
 // go/internal/query (the content-relationship classifier's workflow-path
@@ -245,7 +245,7 @@ func IsWorkflowPath(value string) bool {
 // a remote "owner/repo/.github/workflows/*.yml@ref" reusable-workflow
 // reference, which ReusableWorkflowRepo handles instead.
 //
-// This is issue #5526's consolidation of the two byte-identical
+// This is 's consolidation of the two byte-identical
 // implementations of this check: relationships.githubActionsLocalReusableWorkflowPath
 // (go/internal/relationships/github_actions_evidence.go) and
 // query.githubActionsLocalReusableWorkflowPath

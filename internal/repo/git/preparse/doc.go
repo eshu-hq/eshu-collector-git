@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 eshu-hq
 
 // Package preparse decides, before the parse, whether a forced reconcile of a
-// git repository would emit the same facts as the scope's active generation
-// (#7978 follow-up, ruling a9-143), and runs that decision for the git
+// git repository would emit the same facts as the scope's active generation,
+// and runs that decision for the git
 // collector.
 //
 // The daily reconcile sweep used to fetch, check out, discover, parse, and
@@ -30,7 +30,7 @@
 //
 // The side effects live in Run. It calls Decide; on a skip it asks the store,
 // through Reprojector, to re-project the active generation, and on a proven
-// first-sweep stamp (#8095) to stamp its empty stored identity instead —
+// first-sweep stamp to stamp its empty stored identity instead —
 // never through the identity-equality path, whose fence would refuse it. It
 // maps the store's answer to the outcome (reconcile_reprojected is skipped,
 // or stays stamped; reconcile_reprojection_pending is reprojection_pending,

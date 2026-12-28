@@ -104,7 +104,7 @@ type Materialization struct {
 	// generation, not a delta or a partial batch. The writer then removes every
 	// content row of RepoID whose path is not in Records, because a full
 	// snapshot carries no Deleted tombstones for paths an earlier generation
-	// wrote and a later one never activated (#7447 item 5). Only the projector
+	// wrote and a later one never activated (item 5). Only the projector
 	// sets it, and only for a repository-scoped, non-delta generation that
 	// carries the repository fact. The zero value never removes a row.
 	FullSnapshot bool

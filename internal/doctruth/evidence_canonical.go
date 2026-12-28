@@ -8,7 +8,7 @@ import (
 )
 
 // Canonical projects one documentation VerificationFinding into the unified
-// truth.Evidence record (issue #3489). Documentation evidence previously lived
+// truth.Evidence record. Documentation evidence previously lived
 // in a separate versioned packet model with no numeric confidence and no
 // byte-level citation field; this bridge maps the finding's truth level to a
 // bounded [0,1] confidence, cites the document via its identity plus the
@@ -18,7 +18,7 @@ import (
 //
 // When ClaimByteOffset and ClaimByteLength are both non-zero, Canonical threads
 // them into truth.Citation so the citation carries a real document-absolute byte
-// window (#3637). A zero ClaimByteLength means the byte position was not
+// window. A zero ClaimByteLength means the byte position was not
 // captured during extraction; in that case ByteOffset and ByteLength remain zero
 // so the citation is valid via EntityID alone without fabricating a window.
 //

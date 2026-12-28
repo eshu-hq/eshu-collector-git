@@ -13,16 +13,16 @@
 // statically provable without calling GitHub. A branch name and a tag are not
 // classified beyond "not pinned": both are just ref strings in the workflow
 // file, and a tag is mutable regardless, so asserting which one a ref is
-// would be fabrication issue #5372 explicitly avoids.
+// would be fabrication explicitly avoids.
 //
 // ReusableWorkflowRepo, ActionRepo, and LocalReusableWorkflowPath (issue
-// #5526) are the shape-specific edge-target slug detectors built on top of
+// ) are the shape-specific edge-target slug detectors built on top of
 // that same split: which owner/repo (or in-repo path) a `uses:` value
 // resolves to, for the three distinct reference shapes GitHub Actions
 // supports -- a remote reusable workflow, a marketplace/third-party action,
 // and a local reusable workflow, respectively.
 //
-// IsWorkflowPath (issue #5568) is the single exact-path gate for a workflow
+// IsWorkflowPath is the single exact-path gate for a workflow
 // file's canonical repository-relative path --
 // ".github/workflows/<name>.yml" or ".github/workflows/<name>.yaml" with a
 // non-empty <name>. It replaces two independently maintained copies of this
@@ -41,8 +41,7 @@
 // cycle. It replaces independently maintained copies of the same @-index,
 // edge-target slug-detection, and workflow-path-gate logic:
 // relationships.parseGitHubRefParts, the query package's local `uses:` split
-// helpers (issue #5372), each package's own owner/repo@ref slug detectors for
-// reusable workflows, actions, and local reusable workflows (issue #5526),
-// and the content/shape and query packages' independent workflow-path gates
-// (issue #5568).
+// helpers, each package's own owner/repo@ref slug detectors for
+// reusable workflows, actions, and local reusable workflows,
+// and the content/shape and query packages' independent workflow-path gates.
 package ghactionsref

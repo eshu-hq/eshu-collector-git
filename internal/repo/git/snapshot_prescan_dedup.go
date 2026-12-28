@@ -232,7 +232,7 @@ func (s *prescanCacheSession) recordDerivedImportsAndSave(
 // through Engine.PreScanRepositoryPathsWithWorkers) and deriveEligibleFiles
 // (php, javascript, typescript, tsx — parser.IsDerivedPreScanLanguage), so
 // the collector can skip a dedicated pre-scan tree-sitter pass for the
-// languages proven (#4764) to reproduce their ImportsMap contribution from
+// languages proven to reproduce their ImportsMap contribution from
 // the parse-stage payload alone.
 //
 // deriveFromParseEnabled MUST be false whenever this generation's parse stage

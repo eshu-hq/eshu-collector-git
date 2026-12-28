@@ -53,7 +53,7 @@ type BackendConfigContext struct {
 	// terraformstate.LocalStateSource used when it actually opened the same
 	// on-disk state file (scope.NewTerraformStateSnapshotScope hashes that
 	// absolute path) — RepoLocalPath is the prefix that makes the two agree
-	// (issue #5594). Callers that only need Warnings (for example the git
+	// . Callers that only need Warnings (for example the git
 	// collector's EvaluateBackendConfig(...).Warnings call, which discards
 	// Candidates) may leave this blank; a blank value makes every
 	// BackendLocal candidate resolve to false rather than guess a locator.
@@ -103,7 +103,7 @@ func EvaluateBackendConfig(repoID string, contextValue BackendConfigContext) Bac
 // derivation. Every Terraform backend kind Eshu does not model here
 // (http, ...) falls through to the default case: no candidate and no
 // warning, the same silent-zero behavior BackendLocal had before issue
-// #5594. The "cloud" block normalizes to BackendRemote.
+// . The "cloud" block normalizes to BackendRemote.
 func backendConfigCandidate(
 	repoID string,
 	backend map[string]any,

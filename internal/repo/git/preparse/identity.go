@@ -22,7 +22,7 @@ const IdentityPrefix = "preparse:v2:"
 // falls back to the native parser and the output differs. The resolved path,
 // size, and modification time are deliberately not folded: a rebuilt image
 // relocates every binary without changing its output, and folding them would
-// re-parse the whole fleet once per release (#8132).
+// re-parse the whole fleet once per release.
 type BinaryStat struct {
 	// Language is the SCIP language the binary indexes.
 	Language string
@@ -87,7 +87,7 @@ func ConfigDigest(c Config) string {
 // defaultBranch, taken by a collector whose output contract is contentVersion
 // and whose configuration is c. Two snapshots with the same identity emit the
 // same facts, so a reconcile whose identity equals the active generation's can
-// skip the parse (#7978, ruling a9-143). It returns an empty string when the
+// skip the parse (ruling a9-143). It returns an empty string when the
 // content version or the commit is blank: no identity, no skip.
 func Identity(contentVersion, commit, defaultBranch string, c Config) string {
 	contentVersion = strings.TrimSpace(contentVersion)

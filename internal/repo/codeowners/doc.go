@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 eshu-hq
 
 // Package codeowners parses GitHub CODEOWNERS files into durable
-// "codeowners.ownership" facts (issue #5419 Phase 2).
+// "codeowners.ownership" facts.
 //
 // The package implements the producer half of the codeowners ownership
 // domain. Phase 1 already shipped the fact contract

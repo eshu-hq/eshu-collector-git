@@ -27,7 +27,7 @@ type Entry struct {
 // FixtureContext carries the collector boundary fields copied into every
 // emitted submodule fact envelope: scope, generation, collector instance,
 // fencing token, observed time, and the source ".gitmodules" URI. It mirrors
-// the codeowners collector's FixtureContext shape (issue #5420 Phase 2a).
+// the codeowners collector's FixtureContext shape.
 type FixtureContext struct {
 	// ScopeID is the durable ingestion scope the ".gitmodules" file belongs
 	// to.
@@ -47,7 +47,7 @@ type FixtureContext struct {
 	// envelope's SourceRef.SourceURI.
 	SourceURI string
 	// PinnedSHAResolver resolves one submodule's pinned gitlink commit SHA
-	// (issue #5420 Phase 2b) by its ".gitmodules" "path" value. It returns
+	//  by its ".gitmodules" "path" value. It returns
 	// nil when the path carries no gitlink tree entry (declared but never
 	// added, or the path now names something else) — the resolver must
 	// never guess. Optional: nil (the zero value) leaves every emitted

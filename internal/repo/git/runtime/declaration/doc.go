@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 eshu-hq
 
 // Package declaration is the Git collector hook for
-// "runtime_declaration.version" facts (issue #8815).
+// "runtime_declaration.version" facts.
 //
 // It sits between the Git collector's content stream and the sibling
 // go/internal/collector/repo/runtime/declaration parser. NoteRuntimeDeclarationCandidate

@@ -117,11 +117,11 @@ func largeJavaScriptBundlePrefix(path string) (string, bool) {
 // JavascriptModulesPlugin), so a build that extracts its runtime into a
 // separate chunk produces neither in any other chunk. That is
 // `optimization.runtimeChunk`, an ordinary configuration, and requiring the two
-// sent every such bundle to a full tree-sitter parse (#4782).
+// sent every such bundle to a full tree-sitter parse.
 //
 // What that costs depends on size, and the interesting range is narrower than
-// it looks. Above 1 MiB #4766's jsParseByteCap already keeps the file away from
-// tree-sitter, so the seconds-scale figures quoted in #4782 are that fix's
+// it looks. Above 1 MiB's jsParseByteCap already keeps the file away from
+// tree-sitter, so the seconds-scale figures quoted are that fix's
 // evidence, not this one's. Between this sniffer's 256 KiB floor and that cap a
 // bundle is fully parsed: measured at 1.9s for a 0.58MB split-runtime chunk
 // (2.5s with dataflow) against 0.2ms to sniff it, and 17k phantom function and
@@ -376,13 +376,13 @@ func isVendoredPEARFile(path string) bool {
 }
 
 // oversizeSkipReason is the content skip reason for a parser file over the
-// per-file read cap (#8986). It surfaces as skip_reason "content:oversize" on
+// per-file read cap. It surfaces as skip_reason "content:oversize" on
 // eshu_dp_discovery_files_skipped_total and as the discovery stats log key
 // files_skipped.content.oversize.
 const oversizeSkipReason = "oversize"
 
 // SkippedOversizeFile is one parser file the git collector skipped because its
-// discovered size is over shared.SourceReadCap (#8986). It carries the
+// discovered size is over shared.SourceReadCap. It carries the
 // repository-relative path and the size, never the content or a host path.
 type SkippedOversizeFile struct {
 	RelativePath string `json:"relative_path"`
@@ -390,7 +390,7 @@ type SkippedOversizeFile struct {
 }
 
 // splitOversizeParserFiles removes every parser file whose discovered size is
-// over capBytes (#8986) and returns the kept files and the removed ones as
+// over capBytes and returns the kept files and the removed ones as
 // repository-relative paths with sizes. It must run before the import
 // pre-scan: pre-scan reads every parser file and one read failure fails the
 // whole snapshot, so a file over the cap left in the set would stop the
@@ -429,7 +429,7 @@ func addOversizeSkips(stats *discovery.DiscoveryStats, n int) {
 }
 
 // withOversizeDeltaTombstones adds every delta target skipped over the read cap
-// to the delta's deleted paths (#8986). A delta carries only its changed
+// to the delta's deleted paths. A delta carries only its changed
 // files, so a target that grew past the cap would otherwise emit nothing and
 // leave its earlier File node, entities, and content row served as current.
 // Listing it as deleted makes the stream emit the file and content tombstones

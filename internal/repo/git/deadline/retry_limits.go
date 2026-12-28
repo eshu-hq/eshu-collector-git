@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// Defaults and bounds of the bounded command retry (#8091).
+// Defaults and bounds of the bounded command retry.
 const (
 	// DefaultRetryAttempts is how many times one network git command runs
 	// before its failure is final: the first attempt and one retry.

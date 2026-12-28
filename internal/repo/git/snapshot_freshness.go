@@ -16,7 +16,7 @@ import (
 
 // gitContentVersionPrefix names the git collector and parser output contract
 // in the folded version identity. The value after it is the content epoch of
-// the committed ledger (epoch/ledger.tsv, #9097): every freshness hint folds
+// the committed ledger (epoch/ledger.tsv): every freshness hint folds
 // it, so a change that alters emitted facts for unchanged source yields a new
 // hint and a new generation, while a change that does not keeps every hint and
 // stores nothing. Nobody types the epoch:
@@ -24,7 +24,7 @@ import (
 // for testdata/content_version move (ruling a9-117 d6), and its
 // -update-content-version-pin re-pin advances the epoch when some fixture
 // file's output moved on unchanged input. Parser-binding and fact-schema
-// changes move the version on their own (#7986). Do not derive it from the
+// changes move the version on their own. Do not derive it from the
 // build version: that would store a duplicate generation of every repository
 // on every release.
 const gitContentVersionPrefix = "git-collector."
@@ -59,12 +59,12 @@ func contentVersionForEpoch(contentEpoch string) string {
 }
 
 // GenerationContentVersion returns the version identity a git freshness hint
-// folds in (#7978): the collector and parser output contract (the content
-// epoch of the committed ledger, #9097), a fingerprint of the parser registry, and a
+// folds in: the collector and parser output contract (the content
+// epoch of the committed ledger), a fingerprint of the parser registry, and a
 // digest of the supported fact-schema registry. Two snapshots of the same
 // content produce the same hint only when this identity is also the same.
 //
-// The parser fingerprint (#7986) covers every registered parser key, language,
+// The parser fingerprint covers every registered parser key, language,
 // extension, and file name, so a parser-set change mints one new generation
 // per git scope with no hand edit, even when the changed output is visible
 // only on inputs outside testdata/content_version. The digest is deterministic
@@ -93,7 +93,7 @@ func snapshotFreshnessHint(snapshot RepositorySnapshot) string {
 // only producer and nothing reads the key back), and pinned refs are their own
 // scopes. A ref move with unchanged content therefore stores nothing. The
 // ingestion store treats a snapshot whose hint and commit equal the active
-// generation's as unchanged and stores nothing (#7978), so every input that
+// generation's as unchanged and stores nothing, so every input that
 // changes emitted facts must reach this hash. It avoids JSON-marshaling the
 // snapshot, which allocated every file body for large repos.
 func snapshotFreshnessHintForVersion(snapshot RepositorySnapshot, contentVersion string) string {
@@ -103,7 +103,7 @@ func snapshotFreshnessHintForVersion(snapshot RepositorySnapshot, contentVersion
 	writeFreshnessHashf(h, "file_count=%d\n", snapshot.FileCount)
 	writeFreshnessHashf(h, "delta=%t\n", snapshot.Delta)
 	if snapshot.Delta {
-		// A delta is a diff from its baseline (#7319) and, since #8780, from
+		// A delta is a diff from its baseline and,, from
 		// its union base; the same head and paths from another commit on
 		// either side is a different observation (ruling a9-120).
 		writeFreshnessHashf(h, "delta_baseline=%s\n", snapshot.DeltaBaselineCommitSHA)
