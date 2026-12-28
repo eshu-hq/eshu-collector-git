@@ -16,10 +16,10 @@ import (
 const (
 	// DefaultVersion is the module version stamped when build ldflags do not
 	// override it.
-	DefaultVersion = "0.3.2"
+	DefaultVersion = "0.3.3"
 	// DefaultParserVersion is the fallback parser module version when build
 	// info is unavailable (for example under `go test`).
-	DefaultParserVersion = "v0.2.1"
+	DefaultParserVersion = "v0.3.0"
 	// ParserModulePath is the pinned Go module path of eshu-parser.
 	ParserModulePath = "github.com/eshu-hq/eshu-parser"
 )
