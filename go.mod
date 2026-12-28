@@ -8,17 +8,17 @@ require (
 	github.com/eshu-hq/eshu-sdk/factschema v0.2.0
 	github.com/eshu-hq/eshu-sdk/parsercontract v0.1.0
 	github.com/eshu-hq/eshu-sdk/runtimecontract v0.2.0
-	github.com/hashicorp/hcl/v2 v2.24.0
-	github.com/scip-code/scip/bindings/go/scip v0.7.0
+	github.com/hashicorp/hcl/v2 v2.26.0
+	github.com/scip-code/scip/bindings/go/scip v0.10.0
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/metric v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/sdk/metric v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
-	golang.org/x/crypto v0.60.0
-	golang.org/x/mod v0.42.0
-	golang.org/x/net v0.64.0
-	golang.org/x/sys v0.50.0
+	golang.org/x/crypto v0.62.0
+	golang.org/x/mod v0.43.0
+	golang.org/x/net v0.65.0
+	golang.org/x/sys v0.51.0
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1
 )
@@ -29,6 +29,7 @@ require (
 	github.com/alexaandru/go-sitter-forest/perl v1.9.9 // indirect
 	github.com/alexaandru/go-sitter-forest/sql v1.9.9 // indirect
 	github.com/apparentlymart/go-textseg/v15 v15.0.0 // indirect
+	github.com/apparentlymart/go-textseg/v17 v17.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dekobon/tree-sitter-groovy v0.2.2 // indirect
 	github.com/eshu-hq/eshu-sdk/terraformschema v0.1.0 // indirect
@@ -37,6 +38,7 @@ require (
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/indigo-net/Brf.it v0.21.0 // indirect
+	github.com/kr/text v0.2.0 // indirect
 	github.com/mattn/go-pointer v0.0.1 // indirect
 	github.com/mitchellh/go-wordwrap v1.0.1 // indirect
 	github.com/pelletier/go-toml/v2 v2.3.1 // indirect
@@ -56,10 +58,10 @@ require (
 	github.com/tree-sitter/tree-sitter-rust v0.24.2 // indirect
 	github.com/tree-sitter/tree-sitter-scala v0.25.0 // indirect
 	github.com/tree-sitter/tree-sitter-typescript v0.23.2 // indirect
-	github.com/zclconf/go-cty v1.18.0 // indirect
+	github.com/zclconf/go-cty v1.19.0 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/otel/log v1.48.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
-	golang.org/x/tools v0.52.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
+	golang.org/x/tools v0.53.0 // indirect
 )
