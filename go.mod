@@ -3,7 +3,7 @@ module github.com/eshu-hq/eshu-collector-git
 go 1.26.12
 
 require (
-	github.com/eshu-hq/eshu-parser v0.2.0
+	github.com/eshu-hq/eshu-parser v0.2.1
 	github.com/eshu-hq/eshu-sdk/collector v0.4.0
 	github.com/eshu-hq/eshu-sdk/factschema v0.2.0
 	github.com/eshu-hq/eshu-sdk/parsercontract v0.1.0
