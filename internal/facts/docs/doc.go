@@ -14,7 +14,7 @@
 // Every pre-move spelling used to be reachable as facts.Documentation*
 // through the root's transitional compat_docs.go, which aliased these
 // declarations rather than redefining them. That surface was retired in
-//  batch 3 once the last caller moved; these declarations are now the
+// batch 3 once the last caller moved; these declarations are now the
 // only spelling.
 //
 // The package is named docs, not documentation, because go/build excludes

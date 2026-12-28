@@ -119,7 +119,7 @@ func Materialize(input Input) (content.Materialization, error) {
 // from a prior indexing run whenever the file's entity buckets are empty for a
 // reason unrelated to its actual content: the per-file entity-count cap fired
 // (fileEntityCapHit), or the parser itself skipped the parse via its byte cap
-//  (file.ParseBounded).
+// (file.ParseBounded).
 func materializeFile(repoID string, file File) (content.Record, []content.EntityRecord, bool, error) {
 	path := strings.TrimSpace(file.Path)
 	if path == "" {

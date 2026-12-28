@@ -45,5 +45,5 @@
 // collector (go/internal/collector/repo/git/runtime/declaration) accumulates
 // pin file bodies and manifest extractions during its content stream and emits
 // them once per generation. The reducer projection and query tool
-//  consume the facts later.
+// consume the facts later.
 package declaration

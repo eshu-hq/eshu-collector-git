@@ -43,6 +43,5 @@
 // relationships.parseGitHubRefParts, the query package's local `uses:` split
 // helpers, each package's own owner/repo@ref slug detectors for
 // reusable workflows, actions, and local reusable workflows,
-// and the content/shape and query packages' independent workflow-path gates
-//
+// and the content/shape and query packages' independent workflow-path gates.
 package ghactionsref

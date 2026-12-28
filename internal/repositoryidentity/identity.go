@@ -242,7 +242,7 @@ func RepoSlugFromRemoteURL(remoteURL string) string {
 // The 8-hex width is deliberate and bounded (Q3): by the birthday
 // approximation a run reaches ~1% collision probability at ~9,300 distinct
 // repositories and ~50% at ~77,000. Follow-up selection compares these ids
-//  (suffix-effective Q1), so two repos sharing an id in one run would
+// (suffix-effective Q1), so two repos sharing an id in one run would
 // select each other's candidates. Corpus scale stays far below the 1% knee;
 // widen the truncation deliberately, never to paper over a keying bug.
 func CanonicalRepositoryID(remoteURL string, localPath string) (string, error) {

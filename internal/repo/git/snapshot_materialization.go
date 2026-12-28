@@ -30,8 +30,7 @@ import (
 // It applies the same generated-content filter the full discovery path applies,
 // and for the same reason. Without it one webpack bundle was skipped when a
 // full discovery found it and indexed when a delta sync touched it, so which
-// entities reached the graph depended on which sync mode happened to run
-//
+// entities reached the graph depended on which sync mode happened to run.
 //
 // A target that is itself a symlink must pass the same symlinkAdmission rule
 // full discovery applies, built from the same repo-merged opts, so a link into

@@ -24,7 +24,7 @@ import (
 //   - git's own relative submodule URL forms ("../sibling.git", "./nested"),
 //     which are meant to be resolved against the PARENT repository's own
 //     remote, not canonicalized standalone. That relative-to-parent
-//  resolution is out of scope for this phase;
+//     resolution is out of scope for this phase;
 //     ResolveRepoID intentionally does not attempt it.
 //   - a bare local filesystem path, an unparseable string, or any other
 //     shape NormalizeRemoteURL cannot turn into a canonical host/path

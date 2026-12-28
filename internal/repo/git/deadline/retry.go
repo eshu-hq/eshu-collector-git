@@ -14,7 +14,7 @@ import (
 
 // DefaultRefreshWait is the longest a retry waits for a RefreshRequester's
 // lookup after a resolve or connect failure. The per-host address cache
-//  owns the real lookup deadline; this bound keeps the hook from
+// owns the real lookup deadline; this bound keeps the hook from
 // stretching a retry if it ever returns a channel that never closes.
 const DefaultRefreshWait = 5 * time.Second
 

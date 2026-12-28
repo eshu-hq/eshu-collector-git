@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 eshu-hq
 
 // Package preparse decides, before the parse, whether a forced reconcile of a
-// git repository would emit the same facts as the scope's active generation
-//  (follow-up, ruling a9-143), and runs that decision for the git
+// git repository would emit the same facts as the scope's active generation,
+// and runs that decision for the git
 // collector.
 //
 // The daily reconcile sweep used to fetch, check out, discover, parse, and

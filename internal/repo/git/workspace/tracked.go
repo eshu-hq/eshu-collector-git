@@ -12,7 +12,7 @@ import (
 // collectorTrackedResolver lazily and memoized resolves git-tracked file sets
 // for the filesystem managed-copy walk (copyRepositoryTree), keyed by the
 // NEAREST enclosing git root for each queried path — not always walkRoot
-//  (P1a). A nested repository inside a filesystem-source checkout
+// (P1a). A nested repository inside a filesystem-source checkout
 // (e.g. a submodule directory with its own ".git") has its own tracked set,
 // distinct from the outer repo's: the outer repo's own `git ls-files` lists
 // the nested repo's gitlink path (e.g. "modules/nested") but NOT that nested
@@ -64,7 +64,7 @@ type collectorTrackedResolver struct {
 
 // trackedFile reports whether fullPath — an absolute file path somewhere
 // under r.walkRoot — is tracked by the nearest enclosing git repository
-//  (P1a). A nil receiver reports false.
+// (P1a). A nil receiver reports false.
 func (r *collectorTrackedResolver) trackedFile(fullPath string) bool {
 	if r == nil {
 		return false
@@ -80,7 +80,7 @@ func (r *collectorTrackedResolver) trackedFile(fullPath string) bool {
 // trackedUnderDir reports whether any path the nearest enclosing git
 // repository tracks lives at or beneath dirPath — an absolute directory path
 // somewhere under r.walkRoot, and possibly itself a nested repository root
-//  (P1a). shouldSkipFilesystemEntry uses this before
+// (P1a). shouldSkipFilesystemEntry uses this before
 // pruning a whole directory on a gitignore match: a directory-level prune
 // would hide every tracked file beneath it too. A nil receiver reports false.
 func (r *collectorTrackedResolver) trackedUnderDir(dirPath string) bool {

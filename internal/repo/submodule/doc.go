@@ -39,8 +39,7 @@
 //   - Emit turns one ".gitmodules" file's parsed entries into
 //     "submodule.pin" fact envelopes, one per entry, keyed by
 //     (parent_repo_id, submodule_path), calling
-//     FixtureContext.PinnedSHAResolver per entry when the caller set one
-//
+//     FixtureContext.PinnedSHAResolver per entry when the caller set one.
 //
 // This package does not select which files reach it, decide repository
 // scope/generation identifiers, or call the reducer or query packages.

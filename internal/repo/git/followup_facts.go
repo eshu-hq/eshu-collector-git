@@ -380,8 +380,8 @@ func codeownersOwnershipFactEnvelope(
 }
 
 // submodulePinFactEnvelope builds the per-repository follow-up marker that
-// triggers the submodule_pin reducer domain (const DomainSubmodulePin, issue
-//  Phase 3). The handler materializes canonical PINS_SUBMODULE edges
+// triggers the submodule_pin reducer domain (const DomainSubmodulePin,
+// Phase 3). The handler materializes canonical PINS_SUBMODULE edges
 // from directly-emitted submodule.pin facts. It is emitted unconditionally
 // per repository, not gated on ".gitmodules" presence, mirroring
 // codeownersOwnershipFactEnvelope: this makes the domain run every generation

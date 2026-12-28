@@ -91,7 +91,7 @@ func hasGitDirMarker(dir string) bool {
 // repoPath; gitTreePath is the git checkout backing that scan root: equal to
 // scanRoot in ordinary git-sync mode, but the SOURCE checkout in filesystem
 // managed-copy mode, where the copy under scanRoot has no .git of its own
-//  — attachFilesystemGitTreePaths is what populates
+// — attachFilesystemGitTreePaths is what populates
 // SelectedRepository.GitTreePath with that source path.
 //
 // discovery groups discovered files by the nearest repository root under
@@ -110,7 +110,7 @@ func hasGitDirMarker(dir string) bool {
 //     same scanRoot-relative path under gitTreePath (copyRepositoryTree
 //     mirrors the source tree 1:1) and run ls-files there.
 //  4. Anything else — gitTreePath empty/blank, or repoRoot outside scanRoot —
-//  reports ok=false: tracked status unknown, caller keeps its pre-
+//     reports ok=false: tracked status unknown, caller keeps its prior
 //     behavior.
 //
 // logger receives a WARN when — and only when — case 1 applies but
