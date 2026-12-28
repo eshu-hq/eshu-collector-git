@@ -32,10 +32,10 @@ func CurrentWorkflowImageFileMetas(
 
 // CurrentWorkflowImageFileMetasWithReadFailures is
 // CurrentWorkflowImageFileMetas that also returns how many workflow files it
-// skipped because their digest could not be read (#7978 review F7-1).
+// skipped because their digest could not be read (review F7-1).
 //
 // A workflow file whose discovered size is over shared.SourceReadCap is left
-// out without counting a read failure (#8986): a full snapshot never parses it,
+// out without counting a read failure: a full snapshot never parses it,
 // so a delta must not carry it either, and counting it would degrade every
 // delta of a repository that holds one. The digest read is capped too, so a
 // file that grew past the cap after discovery counts as a read failure without

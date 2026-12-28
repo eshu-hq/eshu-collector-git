@@ -21,7 +21,7 @@ import (
 //
 // Do NOT use LocatorHash for the drift resolver join key. The drift join is
 // scope-level and version-agnostic — see ScopeLocatorHash and the alignment
-// contract pinned by locator_hash_scope_alignment_test.go (issue #203).
+// contract pinned by locator_hash_scope_alignment_test.go.
 func LocatorHash(source StateKey) string {
 	sum := sha256.Sum256([]byte(string(source.BackendKind) + "\x00" + source.Locator + "\x00" + source.VersionID))
 	return hex.EncodeToString(sum[:])
@@ -40,7 +40,7 @@ func LocatorHash(source StateKey) string {
 // against the scope hash parsed at
 // go/internal/reducer/tfconfigstate/terraform_config_state_drift.go); if the
 // formulas diverge, every drift intent silently rejects with
-// ErrNoConfigRepoOwnsBackend (issue #203).
+// ErrNoConfigRepoOwnsBackend.
 //
 // Use this function — not LocatorHash — when computing the join key for the
 // canonical resolver path.

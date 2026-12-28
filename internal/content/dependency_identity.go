@@ -17,10 +17,10 @@ import (
 // section-keyed CanonicalDependencyEntityID scheme. See
 // CanonicalEntityIDWithMetadata for the full gate.
 //
-// "npm" and "composer" are #5357's original two, proven because a JSON object
-// key is unique within its enclosing section by construction. #5507 (this
+// "npm" and "composer" are's original two, proven because a JSON object
+// key is unique within its enclosing section by construction. (this
 // file's remaining nine cases) extends the scheme to cargo, gradle, maven,
-// nuget, pypi, go (gomod), rubygems, pub, and hex; #8962 adds sbt — each
+// nuget, pypi, go (gomod), rubygems, pub, and hex; adds sbt — each
 // proven either by the
 // same "the parser's own name field is a unique map/table key, or the
 // ecosystem's own tooling rejects a duplicate" argument (rubygems, pub, hex)
@@ -95,10 +95,10 @@ var dependencyIdentityPackageManagers = map[string]struct{}{
 // regardless of package_manager.
 //
 // When a row qualifies, the name hashed into CanonicalDependencyEntityID is
-// entityName alone for the #5357 npm/composer producers (byte-identical to
+// entityName alone for the npm/composer producers (byte-identical to
 // the original, already-shipped scheme), or entityName plus a
 // package-manager-specific discriminator from dependencyIdentityDiscriminator
-// for the #5507 producers that cannot guarantee (section, name) uniqueness on
+// for the producers that cannot guarantee (section, name) uniqueness on
 // their own. See dependencyIdentityDiscriminator's doc comment for exactly
 // which manifest feature each discriminator defends and why an empty
 // discriminator is safe for the rest.
@@ -161,11 +161,11 @@ func dependencyIdentitySection(entityType string, metadata map[string]any) (stri
 
 // dependencyIdentityDiscriminator returns the extra, package-manager-specific
 // identity component folded into entityName before it reaches
-// CanonicalDependencyEntityID. #5357 proved that (section, name) alone is a
+// CanonicalDependencyEntityID. proved that (section, name) alone is a
 // safe key when the manifest format's parser guarantees name uniqueness
 // within a section — an npm/composer JSON object key, a Cargo/pub TOML/YAML
 // table key, a Ruby/Elixir/Go manifest whose own tooling rejects a duplicate
-// declaration. Several formats extended by #5507 do NOT make that guarantee:
+// declaration. Several formats extended do NOT make that guarantee:
 // the same declared name can legitimately repeat within one section for a
 // different, coexisting reason. This function returns the metadata field(s)
 // that keep those declarations distinct.
@@ -174,7 +174,7 @@ func dependencyIdentitySection(entityType string, metadata map[string]any) (stri
 // already unique for this package_manager" — this is the path for every
 // producer not named below, including npm, composer, rubygems (Gemfile), pub
 // (pubspec.yaml), and hex (mix.exs); see dependencyIdentityPackageManagers for
-// why each of those is safe without one. sbt (#8962) IS named below: its
+// why each of those is safe without one. sbt IS named below: its
 // discriminator is the declared revision plus the cross-version label, for
 // the two same-section redeclaration shapes documented on its case.
 //
@@ -266,7 +266,7 @@ func dependencyIdentityDiscriminator(packageManager string, metadata map[string]
 		// churn.
 		//
 		// Only when BOTH components are present do they combine
-		// (item + \x1f + group). That is exactly the #5725 collision the old
+		// (item + \x1f + group). That is exactly the collision the old
 		// override masked: two same-name rows sharing an identical item-level
 		// Condition but sitting under ItemGroups with DIFFERENT group-level
 		// (TFM) Conditions used to collapse to the one item Condition and merge
@@ -280,7 +280,7 @@ func dependencyIdentityDiscriminator(packageManager string, metadata map[string]
 		group := metadataStringValue(metadata, "condition_group")
 		if item == "" && group == "" {
 			// Legacy / version-skew / replayed content_entity facts produced by
-			// the pre-#5725 parser carry only the pre-merged "condition" field
+			// the pre- parser carry only the pre-merged "condition" field
 			// (the item-over-group override), not the split
 			// condition_item/condition_group. Fall back to it so a conditional
 			// dependency from such a fact keeps its original discriminator
@@ -425,7 +425,7 @@ func dependencyExtrasMarkerAndValue(metadata map[string]any) string {
 // that need a package-manager-specific discriminator (see
 // dependencyIdentityDiscriminator) fold it into the name argument before
 // calling this function; CanonicalDependencyEntityID itself is unaware of the
-// concept and its hash shape never changes, so the #5357 npm/composer ids
+// concept and its hash shape never changes, so the npm/composer ids
 // this function already minted in production stay byte-identical.
 func CanonicalDependencyEntityID(repoID, relativePath, section, name string) string {
 	identity := fmt.Sprintf(

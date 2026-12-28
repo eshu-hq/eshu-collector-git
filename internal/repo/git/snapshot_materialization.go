@@ -31,12 +31,12 @@ import (
 // and for the same reason. Without it one webpack bundle was skipped when a
 // full discovery found it and indexed when a delta sync touched it, so which
 // entities reached the graph depended on which sync mode happened to run
-// (#4782).
+//
 //
 // A target that is itself a symlink must pass the same symlinkAdmission rule
 // full discovery applies, built from the same repo-merged opts, so a link into
 // .git, an ignored directory, an operator path glob, or another admission
-// category is dropped in both modes (#8809). The admitted entry keeps the
+// category is dropped in both modes. The admitted entry keeps the
 // resolved target path this function has always recorded.
 //
 // stats receives the skip counts, including dropped links under

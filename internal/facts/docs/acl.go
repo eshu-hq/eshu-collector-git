@@ -31,7 +31,7 @@ const (
 // BoundedSourceACLState returns the bounded source-ACL-state carried on a
 // document or source acl_summary so a collector can propagate it verbatim onto
 // the derived documentation evidence facts (mention, claim, observation) for
-// #2178. It returns the empty string when summary is nil or carries no bounded
+// . It returns the empty string when summary is nil or carries no bounded
 // ACL claim, so an unobserved or non-bounded posture is omitted from the
 // evidence fact rather than defaulted. It is factual propagation only: it copies
 // the observed state verbatim, never upgrades a denied, partial, missing, or

@@ -23,7 +23,7 @@ type gitignorePattern struct {
 
 // filterRepoFilesByGitignore drops files matching a repo-local .gitignore
 // rule, EXCEPT a file whose repo-relative path is a member of tracked()
-// (issue #5591): git only applies .gitignore to UNTRACKED paths, so a
+// : git only applies .gitignore to UNTRACKED paths, so a
 // force-committed file that matches a gitignore rule stays tracked and must
 // stay discoverable.
 //
@@ -34,7 +34,7 @@ type gitignorePattern struct {
 // invokes the resolver, and never pays its `git ls-files` subprocess cost
 // (see evidence-5591-tracked-ignored-perf.md). A tracked() result that is
 // nil/empty (no resolver, or the resolver reported ok=false) then filters
-// exactly as it did before #5591.
+// exactly as it did before.
 func filterRepoFilesByGitignore(repoRoot string, files []FileWithSize, tracked func() map[string]struct{}) []FileWithSize {
 	cache := make(map[string]*gitignoreSpec)
 	kept := make([]FileWithSize, 0, len(files))
@@ -52,7 +52,7 @@ func filterRepoFilesByGitignore(repoRoot string, files []FileWithSize, tracked f
 
 // filterRepoFilesByEshuIgnore drops files matching a repo-local .eshuignore
 // rule. Unlike .gitignore, .eshuignore is the operator's own opt-out and
-// applies regardless of git-tracked status (issue #5591 leaves this filter's
+// applies regardless of git-tracked status ( leaves this filter's
 // semantics unchanged). It also returns the absolute paths of every file it
 // skipped so the caller can classify which skips are tracked-file skips
 // worth surfacing individually (see recordTrackedEshuIgnoreSkips).
@@ -71,7 +71,7 @@ func filterRepoFilesByEshuIgnore(repoRoot string, files []FileWithSize) (kept []
 
 // isTrackedRepoFile reports whether filePath's repo-relative, slash-separated
 // path is a member of tracked. A nil/empty tracked set always reports false,
-// matching the pre-#5591 behavior of not knowing which files git tracks.
+// matching the pre- behavior of not knowing which files git tracks.
 func isTrackedRepoFile(repoRoot string, filePath string, tracked map[string]struct{}) bool {
 	if len(tracked) == 0 {
 		return false

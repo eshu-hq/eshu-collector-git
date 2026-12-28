@@ -32,7 +32,7 @@ func findingPayload(finding VerificationFinding) map[string]any {
 		"evidence_packet_id":  finding.EvidencePacketID,
 		"evidence_packet_url": "/api/v0/documentation/findings/" + finding.FindingID + "/evidence-packet",
 		// claim_byte_offset and claim_byte_length carry the document-absolute byte
-		// window captured during extraction (#3637). Both are zero/omitted when
+		// window captured during extraction. Both are zero/omitted when
 		// the byte position was not determined; callers must not fabricate a window.
 		"claim_byte_offset": finding.ClaimByteOffset,
 		"claim_byte_length": finding.ClaimByteLength,

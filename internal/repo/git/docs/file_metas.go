@@ -22,7 +22,7 @@ func DocumentationFileMetasForPaths(repoPath string, paths []string, commitSHA s
 // DocumentationFileMetasWithReadFailures is DocumentationFileMetasForPaths
 // that also returns how many documentation files it skipped because their
 // digest could not be read. The git snapshot marks itself degraded on a
-// non-zero count, so it stamps no pre-parse identity (#7978 review F7-1).
+// non-zero count, so it stamps no pre-parse identity (review F7-1).
 func DocumentationFileMetasWithReadFailures(repoPath string, paths []string, commitSHA string) ([]model.ContentFileMeta, int) {
 	metas := make([]model.ContentFileMeta, 0, len(paths))
 	readFailures := 0

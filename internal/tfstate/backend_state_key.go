@@ -7,7 +7,7 @@ import "strings"
 
 // BackendStateKeyCandidate is one config-side S3 backend block reduced to the
 // parts the cross-repo terraform_remote_state unique-key fallback compares
-// (issue #12701). Unlike DiscoveryCandidate it survives an unresolved bucket:
+// . Unlike DiscoveryCandidate it survives an unresolved bucket:
 // a backend declared as `bucket = "${var.env}-tfstate"` still owns its state
 // key, and the fallback must see that owner to resolve or to fail closed as
 // ambiguous.

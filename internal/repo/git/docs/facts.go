@@ -183,7 +183,7 @@ func ReadDocumentationBody(repoPath string, relativePath string, body []byte) ([
 // the open or read error when the body could not be read. ok false with a nil
 // error means the path is not a supported documentation format, which is
 // deterministic; ok false with an error is a read failure, which a later run
-// may not repeat (#7978 review F7-1).
+// may not repeat (review F7-1).
 func ReadDocumentationBodyWithError(repoPath string, relativePath string, body []byte) ([]byte, bool, error) {
 	if body != nil {
 		return body, true, nil

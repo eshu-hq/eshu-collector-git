@@ -19,7 +19,7 @@ import (
 // ResolvedRepoID is left nil whenever the URL is relative, ambiguous, or
 // otherwise unresolvable — ResolveRepoID never guesses (see its doc
 // comment). PinnedSHA is resolved per entry through
-// ctx.PinnedSHAResolver (issue #5420 Phase 2b) when the caller sets one;
+// ctx.PinnedSHAResolver when the caller sets one;
 // it stays nil when no resolver is set or the resolver reports no gitlink
 // for that path.
 //

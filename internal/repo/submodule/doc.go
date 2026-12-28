@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 eshu-hq
 
 // Package submodule parses a repository's ".gitmodules" file into durable
-// "submodule.pin" facts (issue #5420 Phase 2a, epic #5415).
+// "submodule.pin" facts.
 //
 // The package implements the Phase 2a producer half of the submodule-graph
 // domain. Phase 1 already shipped the fact contract
@@ -14,7 +14,7 @@
 // Pin.PinnedSHA per entry when the caller sets one, leaving it nil
 // otherwise, but the resolver's git-tree read (gitSubmoduleGitlinkSHA, a local
 // "git ls-tree <snapshot-commit>" read with a HEAD fallback) lives in the Git
-// collector (go/internal/collector/repo/git/submodule/pinned_sha.go, issue #5420
+// collector (go/internal/collector/repo/git/submodule/pinned_sha.go,
 // Phase 2b), not here. The reducer, projector, and read surface that
 // consume these facts are also out of scope (later phases of the same
 // epic).
@@ -40,7 +40,7 @@
 //     "submodule.pin" fact envelopes, one per entry, keyed by
 //     (parent_repo_id, submodule_path), calling
 //     FixtureContext.PinnedSHAResolver per entry when the caller set one
-//     (issue #5420 Phase 2b).
+//
 //
 // This package does not select which files reach it, decide repository
 // scope/generation identifiers, or call the reducer or query packages.

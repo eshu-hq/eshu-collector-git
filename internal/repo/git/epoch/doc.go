@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 eshu-hq
 
-// Package epoch owns the git collector's content epoch ledger (#9097).
+// Package epoch owns the git collector's content epoch ledger.
 //
 // The git freshness hint folds one content version string, and the ingestion
 // store treats an equal hint and commit as a duplicate generation and stores
-// nothing (#7978). That string must move whenever the collector or a parser
+// nothing. That string must move whenever the collector or a parser
 // emits different facts for unchanged source, or the new output is dropped
 // (ruling a9-117 d6). It used to be a hand-bumped constant; two branches that
 // bumped it to the same value for different output could both merge cleanly.

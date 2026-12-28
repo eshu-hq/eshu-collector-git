@@ -12,7 +12,7 @@ import (
 
 // handMergeRefusal is the text for a ledger whose seal does not match its
 // bucket lines, with the remedy: only main's copy is a ledger a deployed binary
-// ran under (#9097 ruling, addendum 1).
+// ran under (ruling, addendum 1).
 const handMergeRefusal = "ledger was merged by hand: git checkout origin/main -- go/internal/collector/repo/git/epoch/ledger.tsv, then re-pin with -update-content-version-pin"
 
 // Repin returns the ledger for the computed buckets, chained from pinned.

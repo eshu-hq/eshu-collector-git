@@ -111,7 +111,7 @@ func normalizeSnapshotRelativePaths(relativePaths []string) []string {
 
 // snapshotDeclaresEmptyScope reports whether a repository snapshot is
 // genuinely fileless, so streamFacts can declare `empty_scope` on the
-// generation's repository fact (issue #8657, marker contract #8668).
+// generation's repository fact (marker contract).
 //
 // The gate is strict: it declares only when discovery found zero files
 // (FileCount), no file content was parsed or carried on any carrier

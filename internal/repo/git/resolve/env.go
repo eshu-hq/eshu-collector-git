@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// Defaults and bounds of the resolve cache knobs (#8092).
+// Defaults and bounds of the resolve cache knobs.
 const (
 	// DefaultLookupTimeout bounds one Go-resolver lookup, and with it the
 	// longest a first command for a host waits for its pin.

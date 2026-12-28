@@ -88,7 +88,7 @@ func codeownersDeltaTouchesCandidate(deltaRelativePaths []string) bool {
 // changed/deleted paths touch any one candidate location (see
 // codeownersDeltaTouchesCandidate), the collector must see every
 // currently-existing candidate, not just the ones the delta happened to list
-// as changed (issue #5419 P1).
+// as changed.
 func codeownersCandidatePathsPresentOnDisk(repoPath string) []string {
 	var present []string
 	for _, candidate := range codeowners.CandidatePaths() {
@@ -116,7 +116,7 @@ func codeownersCandidatePathsPresentOnDisk(repoPath string) []string {
 // currently-existing candidate directly from repoPath (see
 // codeownersCandidatePathsPresentOnDisk), so ResolveWinner sees the true,
 // current whole-repo candidate set rather than only the ones the delta
-// happened to list as changed (issue #5419 P1).
+// happened to list as changed.
 func ResolvedCodeownersCandidateRelativePaths(
 	repoPath string,
 	isDelta bool,
@@ -141,7 +141,7 @@ func CodeownersFileMetasForPaths(repoPath string, relativePaths []string, commit
 
 // CodeownersFileMetasWithReadFailures is CodeownersFileMetasForPaths that also
 // returns how many candidates it skipped because their digest could not be
-// read (#7978 review F7-1).
+// read (review F7-1).
 func CodeownersFileMetasWithReadFailures(repoPath string, relativePaths []string, commitSHA string) ([]model.ContentFileMeta, int) {
 	metas := make([]model.ContentFileMeta, 0, len(relativePaths))
 	readFailures := 0

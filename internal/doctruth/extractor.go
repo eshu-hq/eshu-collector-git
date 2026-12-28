@@ -87,7 +87,7 @@ type SectionInput struct {
 	// allowed|denied|partial|missing|stale vocabulary (see the
 	// facts.SourceACLState* constants). Callers set it from the owning
 	// source/document fact's acl_summary so the extractor can propagate it onto
-	// the derived mention and claim evidence facts (#2178). It is left empty
+	// the derived mention and claim evidence facts. It is left empty
 	// when the document asserted no bounded ACL claim; an empty or non-bounded
 	// value is omitted from evidence payloads rather than defaulted, and a
 	// non-allowed observation is never upgraded to allowed.

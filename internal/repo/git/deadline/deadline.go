@@ -19,7 +19,7 @@ import (
 	"github.com/eshu-hq/eshu-collector-git/internal/telemetry"
 )
 
-// Per-operation git deadlines for the sync loop (#8052). A git command that
+// Per-operation git deadlines for the sync loop. A git command that
 // waits on name resolution otherwise lasts until libcurl gives up after about
 // 300 s, and the loop is sequential, so the whole fleet sync pauses with it.
 const (
@@ -99,7 +99,7 @@ type Limits struct {
 	// that starts after the connection is up.
 	LowSpeed time.Duration
 	// RetryAttempts is how many times one network git command may run before
-	// its failure is final (#8091). Zero means DefaultRetryAttempts; 1 turns
+	// its failure is final. Zero means DefaultRetryAttempts; 1 turns
 	// the retry off.
 	RetryAttempts int
 	// RetryBackoff is the base wait between attempts, before jitter. Zero
@@ -169,7 +169,7 @@ func command(operation string) string {
 // value must be a whole number of seconds from 1 to 86400; anything else
 // (negative, zero, fractional, non-numeric) is a startup error naming the
 // variable and the value. Zero is refused because a disabled deadline brings
-// back the 300 s fleet pause of #8052.
+// back the 300 s fleet pause.
 func FromEnv(getenv func(string) string) (Limits, error) {
 	var limits Limits
 	for _, item := range []struct {

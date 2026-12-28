@@ -17,7 +17,7 @@ var snapshotEntityBuckets = []struct {
 	{bucket: "modules", label: "Module"},
 	// UNWRITTEN for a plain source variable: the collector emits these facts and
 	// no source-local writer turns a plain one into a graph node. The row stays
-	// because the content/search surface indexes plain variables and the #5531
+	// because the content/search surface indexes plain variables and the
 	// bucket-sync gate requires this list to match content/shape's
 	// contentEntityBuckets exactly -- not because every row here becomes a
 	// Variable node. The projector's canonical phase E skips the label on purpose
@@ -28,7 +28,7 @@ var snapshotEntityBuckets = []struct {
 	// does get Variable nodes. Reasons and measurements are on the
 	// contentEntityBuckets row in go/internal/content/shape/materialize_tables.go;
 	// the source-local-unwritten set is pinned in
-	// go/internal/projector/canonical/unwritten_entity_labels_test.go (#6206).
+	// go/internal/projector/canonical/unwritten_entity_labels_test.go.
 	{bucket: "variables", label: "Variable"},
 	{bucket: "type_annotations", label: "TypeAnnotation"},
 	{bucket: "traits", label: "Trait"},
@@ -98,11 +98,11 @@ var snapshotEntityBuckets = []struct {
 	{bucket: "sql_migrations", label: "SqlMigration"},
 	// Flux typed entities: appended at the end to mirror
 	// content/shape/materialize_tables.go's frozen contentEntityBuckets order
-	// (issue #5360 PR A). This list is the collector-side twin of that one:
+	//  (PR A). This list is the collector-side twin of that one:
 	// entityBucketsFromParsed walks ONLY these buckets to emit content
 	// entities, so a bucket registered in the parser and content/shape but
 	// missing here silently drops every entity (no fact, no graph node). The
-	// FluxHelmRelease/FluxHelmRepository buckets (issue #5483 C1) must stay in
+	// FluxHelmRelease/FluxHelmRepository buckets (C1) must stay in
 	// lockstep with both the parser dispatch and contentEntityBuckets --
 	// TestSnapshotEmitsFluxHelmReleaseAndRepositoryContentEntities guards that.
 	{bucket: "flux_kustomizations", label: "FluxKustomization"},
@@ -111,7 +111,7 @@ var snapshotEntityBuckets = []struct {
 	{bucket: "flux_buckets", label: "FluxBucket"},
 	{bucket: "flux_helm_releases", label: "FluxHelmRelease"},
 	{bucket: "flux_helm_repositories", label: "FluxHelmRepository"},
-	// Issue #5531: these five buckets were registered in content/shape's
+	// : these five buckets were registered in content/shape's
 	// contentEntityBuckets (and, for the CloudFormation three and
 	// TerraformBlock, are already exercised by content/shape's own
 	// materialize_test.go and by query/entity_content_iac_fallback_test.go's
@@ -120,7 +120,7 @@ var snapshotEntityBuckets = []struct {
 	// cloudformation_cross_stack_imports/cloudformation_cross_stack_exports
 	// output was silently dropped before a content_entity fact was ever built
 	// -- no fact, no content row, no error, no failing unit test, exactly the
-	// #5483 C1 defect class. protocol_implementations has no parser producing
+	//  C1 defect class. protocol_implementations has no parser producing
 	// that bucket key today (ProtocolImplementation is reached instead via
 	// entityLabelForBucket's module_kind rewrite of the "modules" bucket); it
 	// is registered here only so this twin stays an exact mirror of
@@ -136,7 +136,7 @@ var snapshotEntityBuckets = []struct {
 	// protocol_implementations bucket key today, not because the projector
 	// cannot name the label. See canonical.go's entityTypeLabelMap comment and
 	// the gate's knownMissingProjectorLabels ledger for the four labels still
-	// missing, and issue #5954 tracking full graph support (schema constraint,
+	// missing, and tracking full graph support (schema constraint,
 	// retract-label coverage, golden-corpus proof) for those.
 	{bucket: "terraform_blocks", label: "TerraformBlock"},
 	{bucket: "protocol_implementations", label: "ProtocolImplementation"},

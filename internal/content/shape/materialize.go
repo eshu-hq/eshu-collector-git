@@ -29,7 +29,7 @@ const (
 	// contributing useful symbol-level evidence. Real source files at repo scale
 	// stay well below 10,000 entities; this limit gives comfortable headroom.
 	//
-	// Observed on the full-corpus run (issue #3676):
+	// Observed on the full-corpus run:
 	//   ckeditor/ckeditor.js  → 24,720 entities (minified JS)
 	//   yacht.class.php       → 53,830 entities (generated PHP)
 	MaxFileEntityCount = 10_000
@@ -59,7 +59,7 @@ type File struct {
 
 	// ParseBounded is true when the parser skipped its tree-sitter parse for
 	// this file entirely because it exceeded a parser-level byte cap (the
-	// #4766 JS/TS/TSX/PHP 1 MiB cap: payload["js_parse_bounded"] /
+	//  JS/TS/TSX/PHP 1 MiB cap: payload["js_parse_bounded"] /
 	// payload["php_parse_bounded"]). EntityBuckets is empty in that case not
 	// because the file has no symbols, but because the parse never ran. This
 	// mirrors the per-file entity-count cap (fileEntityCapHit below): both
@@ -119,7 +119,7 @@ func Materialize(input Input) (content.Materialization, error) {
 // from a prior indexing run whenever the file's entity buckets are empty for a
 // reason unrelated to its actual content: the per-file entity-count cap fired
 // (fileEntityCapHit), or the parser itself skipped the parse via its byte cap
-// (file.ParseBounded, see #4766).
+//  (file.ParseBounded).
 func materializeFile(repoID string, file File) (content.Record, []content.EntityRecord, bool, error) {
 	path := strings.TrimSpace(file.Path)
 	if path == "" {

@@ -68,7 +68,7 @@ type DiscoveryCandidate struct {
 	// an implicit backend default rather than an explicit, authored
 	// attribute value — currently only the local backend's "path" attribute,
 	// defaulted to "terraform.tfstate" per Terraform's own documented
-	// default (issue #5594). It exists so a successful ownership resolution
+	// default. It exists so a successful ownership resolution
 	// can tell an operator "resolved via explicit path" apart from "resolved
 	// via implicit default" instead of looking identical in logs.
 	LocatorDefaulted bool

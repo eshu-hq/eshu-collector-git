@@ -18,7 +18,7 @@ var filesystemCopyRegistry = parser.DefaultRegistry()
 
 // registryKeepsHiddenPath reports whether the parser registry admits the
 // dot-prefixed entry at rel under the store content-store policy, so the
-// managed-workspace copy keeps it (#8904). Probing Registry.LookupByPath
+// managed-workspace copy keeps it. Probing Registry.LookupByPath
 // keeps one source of truth: a dotfile name added to the registry is kept
 // with no second edit, whether it binds by exact name (.editorconfig), by
 // extension (.gitlab-ci.yml via .yml), or by a path rule, and a definition
@@ -27,7 +27,7 @@ var filesystemCopyRegistry = parser.DefaultRegistry()
 // even though the registry admits it as plain text: the copy applies the
 // source repository's ignore rules itself, and copying the file would let
 // discovery filter a second time, dropping files the copy kept because git
-// tracks them (#5591). Matching is case-insensitive, like the registry, and
+// tracks them. Matching is case-insensitive, like the registry, and
 // only the basename matters for the dot rule, so the copy preserves an
 // admitted name wherever it appears under non-hidden or allowlisted
 // directories. A name under any other, unallowlisted dot-directory, such as

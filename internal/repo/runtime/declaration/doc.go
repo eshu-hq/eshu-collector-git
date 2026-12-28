@@ -5,8 +5,8 @@
 // engines, volta and packageManager sections of its package.json files, the
 // go and toolchain directives of its go.mod files, the FROM base-image tags
 // of its Dockerfiles and the setup with: version inputs of its GitHub Actions
-// workflows into "runtime_declaration.version" facts (issue #8815, epic
-// #8807; Dockerfile and workflow sources issue #8818).
+// workflows into "runtime_declaration.version" facts (, epic
+// ; Dockerfile and workflow sources).
 //
 // The package is the producer half of the contract defined by
 // facts.RuntimeDeclarationVersionFactKind and the typed
@@ -44,6 +44,6 @@
 // generation identifiers, or call the reducer or query packages. The Git
 // collector (go/internal/collector/repo/git/runtime/declaration) accumulates
 // pin file bodies and manifest extractions during its content stream and emits
-// them once per generation. The reducer projection (#8816) and query tool
-// (#8817) consume the facts later.
+// them once per generation. The reducer projection and query tool
+//  consume the facts later.
 package declaration

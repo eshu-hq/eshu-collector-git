@@ -1,6 +1,31 @@
 # eshu-collector-git
 
-Standalone Git repository satellite collector for [Eshu](https://github.com/eshu-hq/eshu). It clones, copies, or snapshots a Git repository, parses admitted files with [`eshu-parser`](https://github.com/eshu-hq/eshu-parser), applies content-store redaction policies, and streams [`collector-sdk/v1alpha4`](https://github.com/eshu-hq/eshu-sdk) NDJSON fact frames to stdout. It never connects to Postgres or Neo4j.
+> **New to Eshu?** Start at [eshu-hq/eshu](https://github.com/eshu-hq/eshu) ([Start Here](https://github.com/eshu-hq/eshu/blob/main/docs/public/start-here.md) · [Glossary](https://github.com/eshu-hq/eshu/blob/main/docs/public/glossary.md) · [Repository Map](https://github.com/eshu-hq/eshu/blob/main/REPOSITORIES.md)).
+
+`eshu-collector-git` reads a Git repository, parses source code and
+configuration files with [`eshu-parser`](https://github.com/eshu-hq/eshu-parser),
+redacts sensitive file contents, and emits structured facts for
+[Eshu](https://github.com/eshu-hq/eshu) — Eshu's self-hosted context graph. It
+runs as a short-lived satellite binary that reads one JSON request on stdin,
+streams [`collector-sdk/v1alpha4`](https://github.com/eshu-hq/eshu-sdk) NDJSON
+fact frames to stdout, and exits. It never connects to Postgres or Neo4j.
+
+## Quickstart
+
+Build the binary and inspect its version and protocol contract:
+
+```bash
+go build -o /tmp/eshu-collector-git-satellite ./cmd/eshu-collector-git-satellite
+/tmp/eshu-collector-git-satellite version --json
+```
+
+Run a single `collect` pass against a local checkout (replace `/path/to/repo`
+with a checked-out Git repository):
+
+```bash
+echo '{"protocol_version":"collector-sdk/v1alpha4","claim":{"component_id":"dev.eshu.collector.git","collector_kind":"git","source_system":"git","attempt":1},"config":{"repo_path":"/path/to/repo"}}' \
+  | /tmp/eshu-collector-git-satellite collect
+```
 
 ## Architecture
 
@@ -68,3 +93,10 @@ make race
 ## Documentation
 
 Full collector integration, contract schemas, and deployment guides live in the [Eshu documentation](https://github.com/eshu-hq/eshu/tree/main/docs/public).
+
+## Contributing, security, and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Report
+security vulnerabilities privately as described in [SECURITY.md](SECURITY.md) —
+do not open a public issue. Licensed under the MIT License; see
+[LICENSE](LICENSE). Source files carry `SPDX-License-Identifier: MIT`.

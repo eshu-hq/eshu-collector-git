@@ -18,7 +18,7 @@ const gitlinkTreeMode = "160000"
 
 // GitSubmoduleGitlinkSHA resolves the pinned commit SHA for the gitlink tree
 // entry at submodulePath in repoPath's selected commit. An empty commitSHA
-// preserves the legacy HEAD fallback (issue #5420 Phase 2b).
+// preserves the legacy HEAD fallback.
 //
 // It reads `git ls-tree <commit> -- <submodulePath>` rather than `git rev-parse
 // <commit>:<submodulePath>` so the tree entry's mode can be checked: only a

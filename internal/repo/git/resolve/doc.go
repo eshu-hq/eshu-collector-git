@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 eshu-hq
 
 // Package resolve owns the per-host address cache the git collector
-// passes to git as http.curloptResolve (#8092).
+// passes to git as http.curloptResolve.
 //
 // Every git fetch runs as a new process, so libcurl's DNS cache never
 // survives between fetches and one unanswered lookup stalls the serial sync

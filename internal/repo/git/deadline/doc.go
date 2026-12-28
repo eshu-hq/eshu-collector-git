@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 eshu-hq
 
 // Package deadline bounds each network-capable git command the git collector's
-// repository sync runs (#8052).
+// repository sync runs.
 //
 // The sync loop is sequential, so one git command stuck on name resolution
 // otherwise pauses the whole fleet sync until libcurl gives up after about
@@ -16,7 +16,7 @@
 // still progressing is not a stall. A cancel of the parent context is never
 // reported or counted as a deadline.
 //
-// RunRetrying wraps Run with a bounded retry for connectivity failures (#8091).
+// RunRetrying wraps Run with a bounded retry for connectivity failures.
 // It classifies each failed attempt with Classify, retries only the closed
 // retryable classes, waits a jittered backoff inside the call, and gives every
 // attempt its own full deadline. Limits.RetryAttempts bounds one command, and a

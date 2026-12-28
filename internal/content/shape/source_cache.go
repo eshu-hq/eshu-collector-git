@@ -20,14 +20,14 @@ var entitySourceCacheByteLimits = map[string]int{
 	// content remains indexed for exact search; entity source_cache is a snippet.
 	"Variable": 4096,
 	// SqlColumn snippets come from the owning file line range, so one column
-	// of a wide generated SQL file can hold megabytes of source_cache (#8001:
+	// of a wide generated SQL file can hold megabytes of source_cache (:
 	// five SqlColumn entities held 1.5 to 13.1 MB each, stalling the entity
 	// search trigram recheck). Full-file content remains indexed for exact
 	// search; entity source_cache is a snippet.
 	"SqlColumn": 4096,
 	// Sibling SQL labels share SqlColumn's file line-range fallback (none is
 	// in sourceFieldContainsCode), so a wide generated SQL file produces the
-	// same MB-scale rows under any of them (#8071). Same 4096-byte snippet
+	// same MB-scale rows under any of them. Same 4096-byte snippet
 	// cap; full-file content remains indexed for exact search.
 	"SqlFunction":  4096,
 	"SqlIndex":     4096,
@@ -74,8 +74,8 @@ func entitySourceCache(label string, item Entity, body string, startLine int, en
 
 // sourceCacheWithheld reports whether the parser asked for this entity's
 // snippet to be dropped with source_cache_withheld=true (the pip constraints
-// rows, #8821, and the scrubbed or refused pip requirements URL/VCS rows,
-// #9074). The snippet is the raw source line, which can carry text the
+// rows,, and the scrubbed or refused pip requirements URL/VCS rows,
+// ). The snippet is the raw source line, which can carry text the
 // parser already scrubbed from the row's fields. Only the boolean true counts.
 // The flag stays in the entity metadata so a reader can see why the snippet is
 // empty. The file body is separate and unaffected.

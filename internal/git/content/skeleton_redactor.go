@@ -14,7 +14,7 @@ import (
 
 // skeletonValueMarker replaces a value, or a whole line, that the allowlist does
 // not keep and the detector does not flag as a finding. The detector never
-// matches it (#8833's marker arm excludes it on purpose), so it adds no finding.
+// matches it ('s marker arm excludes it on purpose), so it adds no finding.
 const skeletonValueMarker = markerPrefix + "value"
 
 var (
@@ -42,7 +42,7 @@ var (
 const versionConstraint = ` *(~>|>=|<=|!=|=|>|<)? *v?[0-9]+(\.[0-9]+){1,3}(-(alpha|beta|rc|pre|dev|snapshot)(\.?[0-9]+)?)? *`
 
 // redactSkeleton stores the allowlist skeleton of an open-schema body such as
-// *.tfvars or *.tfvars.json (#8813 record, "Allowlist-skeleton mode"). It is
+// *.tfvars or *.tfvars.json (record, "Allowlist-skeleton mode"). It is
 // line-wise, so the line count and every line number are preserved:
 //
 //   - structural lines ({, }, [, ], key = {, key = [, heredoc opener and

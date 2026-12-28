@@ -85,17 +85,17 @@ func FactEnvelope(
 // the repository rooted at repoPath.
 //
 // In-repo file symlinks keep their own repository-relative path instead of
-// being dereferenced onto their target (#11829): discovery and parsing keep
+// being dereferenced onto their target: discovery and parsing keep
 // each admitted symlink under its own path, so dereferencing filePath here
 // would collapse symlinked file facts and runtime-handoff maps onto the target
 // path.
 //
 // When repoPath and filePath spell the checkout root differently because of a
-// symlinked parent directory (macOS /var -> /private/var, #7998), the
+// symlinked parent directory (macOS /var -> /private/var), the
 // repository root and only the parent directory of filePath resolve through
 // symlinks so both sides share one root spelling without following a leaf
 // symlink. Resolution is best effort: a path that no longer exists resolves
-// through its longest existing parent rather than failing the fact (#8077).
+// through its longest existing parent rather than failing the fact.
 func RepositoryRelativePath(repoPath string, filePath string) string {
 	absRepo := absoluteCleanPath(repoPath)
 	absFile := absoluteCleanPath(filePath)
@@ -137,7 +137,7 @@ func cleanRelativeInside(base string, target string) (string, bool) {
 
 // canonicalPathForRel absolutizes path and resolves symlinks so both
 // sides of a Rel call share one spelling. When path does not exist (a file
-// that disappeared between discovery and fact building, #8077), resolving
+// that disappeared between discovery and fact building), resolving
 // the full path fails while the repository root still resolves; the longest
 // existing parent is resolved instead and the remainder re-appended, so a
 // deleted file under a symlinked checkout directory keeps the resolved

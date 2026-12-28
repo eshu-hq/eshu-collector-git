@@ -15,5 +15,5 @@
 // contract, never through a Go import. The locator hash formulas are
 // durable identity: ScopeLocatorHash must stay byte-aligned with
 // scope.NewTerraformStateSnapshotScope or the drift join silently rejects
-// every intent (issue #203).
+// every intent.
 package tfstate

@@ -49,7 +49,7 @@ type Options struct {
 	// MUST NOT treat ok=false as "nothing is tracked").
 	//
 	// When set and HonorGitignore is true, a file this resolver reports as
-	// tracked is never filtered by .gitignore (issue #5591): git itself only
+	// tracked is never filtered by .gitignore: git itself only
 	// applies .gitignore to UNTRACKED paths, so a force-committed
 	// (`git add -f`) file that matches a gitignore rule stays tracked and
 	// must stay discoverable. This package stays git-free — the collector
@@ -93,8 +93,8 @@ type DiscoveryStats struct {
 	FilesSkippedEshuIgnore int
 	// TrackedFilesSkippedEshuIgnore lists the repo-relative, slash-separated
 	// paths of files git tracks (per GitTrackedResolver) that repo-local
-	// .eshuignore rules still skipped (issue #5591 acceptance: unlike
-	// .gitignore, which #5591 makes defer to git's own tracked set,
+	// .eshuignore rules still skipped ( acceptance: unlike
+	// .gitignore, which makes defer to git's own tracked set,
 	// .eshuignore remains a deliberate operator opt-out that CAN skip a
 	// tracked file — but that skip must stay individually visible to
 	// operators rather than disappearing into the aggregate
@@ -239,7 +239,7 @@ func ResolveRepositoryFileSetsWithStats(
 // It checks len(skippedPaths) == 0 BEFORE calling tracked(): a repo with no
 // .eshuignore skips at all must never spawn the `git ls-files` subprocess
 // tracked() lazily resolves. A nil/empty resolved set (resolver absent, or
-// reported ok=false) is then a no-op, matching the pre-#5591 behavior of not
+// reported ok=false) is then a no-op, matching the pre- behavior of not
 // knowing which files git tracks.
 func recordTrackedEshuIgnoreSkips(stats *DiscoveryStats, repoRoot string, skippedPaths []string, tracked func() map[string]struct{}) {
 	if len(skippedPaths) == 0 {

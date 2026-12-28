@@ -5,7 +5,7 @@ package declaration
 
 import "strings"
 
-// The pin-file value rule (#8969 review). A whitespace-split pin file line is
+// The pin-file value rule (review). A whitespace-split pin file line is
 // a list of independent versions: .tool-versions lists fallbacks, the other
 // single-runtime pins hold one. Splitting on whitespace alone would cut one
 // declared expression into fragments, so "18 - 20" became partial(18) +

@@ -85,7 +85,7 @@ func (s NativeRepositorySnapshotter) SnapshotRepository(
 	discoveryStartedAt := time.Now()
 	discoveryOpts := s.discoveryOptions()
 	// GitTrackedResolver lets discovery keep a file gitignore would otherwise
-	// drop when git itself still tracks it (issue #5591: `git add -f` past a
+	// drop when git itself still tracks it (: `git add -f` past a
 	// .gitignore rule keeps a file tracked). gitTreePath (computed above) is
 	// scanRoot itself in ordinary git-sync mode but the SOURCE checkout in
 	// filesystem managed-copy mode, where repoPath (the managed copy) has no
@@ -138,12 +138,12 @@ func (s NativeRepositorySnapshotter) SnapshotRepository(
 	// through shape.Materialize.
 	var codeownersCandidateRelativePaths []string
 	fileSet.Files, codeownersCandidateRelativePaths = codeowners.ExtractCodeownersCandidateFiles(repoPath, fileSet.Files)
-	// See resolvedCodeownersCandidateRelativePaths (issue #5419 P1): a delta
+	// See resolvedCodeownersCandidateRelativePaths: a delta
 	// touching a CODEOWNERS candidate re-reads every candidate from repoPath.
 	codeownersCandidateRelativePaths = codeowners.ResolvedCodeownersCandidateRelativePaths(repoPath, repository.Delta, deltaRelativePaths, codeownersCandidateRelativePaths)
 	parserFiles, documentationFiles := partitionNativeSnapshotFiles(fileSet.Files, registry)
 	fullParserFiles, _ := partitionNativeSnapshotFiles(fullFileSet.Files, registry)
-	// #8986: a parser file over the read cap is never read. Only the full set
+	// : a parser file over the read cap is never read. Only the full set
 	// counts, so a delta does not count a file full discovery already counted.
 	// A delta target over the cap is retracted, not left stale (see
 	// withOversizeDeltaTombstones).
@@ -330,7 +330,7 @@ func (s NativeRepositorySnapshotter) SnapshotRepository(
 	collectSwiftRuntimeSnapshot(repoPath, parsedFiles, &snapshot)
 
 	// Apply each definition's content-store policy before the entities are cut
-	// from the body (#8812): source_cache is then sliced from the stored body.
+	// from the body: source_cache is then sliced from the stored body.
 	snapshot.ContentStores = applyContentStoreToShapeFiles(registry, repoPath, shapeFiles, parsedFiles)
 
 	materializeStartedAt := time.Now()
@@ -358,7 +358,7 @@ func (s NativeRepositorySnapshotter) SnapshotRepository(
 	valueFlowStartedAt := time.Now()
 	// Build lookup structures once per snapshot — the five value-flow
 	// builders previously each rebuilt identical structures from the same
-	// materialization.Entities slice (#4879).
+	// materialization.Entities slice.
 	entityUIDLookup := buildEntityUIDLookup(materialization.Entities)
 	functionUIDResolver := newFunctionUIDResolver(materialization.Entities)
 
@@ -371,7 +371,7 @@ func (s NativeRepositorySnapshotter) SnapshotRepository(
 	snapshot.DataflowCatalogVersions = buildDataflowCatalogVersions(parsedFiles)
 	// Record that the value-flow gate ran so a per-generation marker fact is
 	// emitted even when no findings were produced, letting the reducer retract
-	// stale evidence when a generation's finding set goes empty (#2919).
+	// stale evidence when a generation's finding set goes empty.
 	snapshot.DataflowScanned = s.EmitDataflow
 	s.recordSnapshotStage(
 		ctx, repoPath, telemetry.SnapshotStageValueFlowEvidence, valueFlowStartedAt,
@@ -431,7 +431,7 @@ func (s NativeRepositorySnapshotter) SnapshotRepository(
 // invoking the function. Any call site whose attrs construction does
 // non-trivial work (a per-file summary loop, a metric-recording pass) MUST
 // capture its own endedAt first and call recordSnapshotStageAt instead, or the
-// stage-duration metric double-counts that post-processing cost (#4767).
+// stage-duration metric double-counts that post-processing cost.
 func (s NativeRepositorySnapshotter) recordSnapshotStage(
 	ctx context.Context,
 	repoPath string,

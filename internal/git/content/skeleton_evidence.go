@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// The evidence shapes the #8813 record lets join the skeleton allowlist once
-// the #8833 differential showed the raw Terraform evidence needs them
+// The evidence shapes the record lets join the skeleton allowlist once
+// the differential showed the raw Terraform evidence needs them
 // (relationships terraformPatterns). Each shape is exact: a value with
 // anything else in it is not kept.
 var (

@@ -17,7 +17,7 @@ import (
 
 // markerPrefix starts every marker. The form is REDACTED_<finding_kind>: the
 // kind is the migration 138 finding kind computed on the raw line, so the stored
-// finding can keep its kind once #8833's marker arm lands. [redacted] and ***
+// finding can keep its kind once's marker arm lands. [redacted] and ***
 // are rejected because the detector cannot see them and they would blind
 // investigate_hardcoded_secrets.
 const markerPrefix = "REDACTED_"
@@ -101,7 +101,7 @@ func redactMarkerWithURLKeys(body string, keys, urlKeys []string) (string, int, 
 		lines[i] = state.redactLine(line)
 	}
 	// The YAML check reads the redacted lines: a listed key's value that leaves
-	// the key's line is safe only where the redactor replaced it (#8833).
+	// the key's line is safe only where the redactor replaced it.
 	listed := append(append([]string{}, keys...), urlKeys...)
 	if err := checkYAMLIndirection(body, lines, listed, keyPattern, state.urlKeyPattern); err != nil {
 		return "", 0, err

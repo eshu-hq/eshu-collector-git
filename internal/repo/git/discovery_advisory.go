@@ -79,7 +79,7 @@ func buildDiscoveryAdvisoryReport(
 		// Track entities by bounded source file kind (code, package_manifest,
 		// config, other) so drainCollector can emit ContentEntityEmitted without
 		// scanning individual facts. This is the counter that would have surfaced
-		// the #3676 lockfile explosion instantly. The package-manifest signal is
+		// the lockfile explosion instantly. The package-manifest signal is
 		// the entity's config_kind metadata (not artifact_type, which the git
 		// parser leaves empty for dependency manifests), keyed identically to the
 		// reducer's package-manifest admission.
