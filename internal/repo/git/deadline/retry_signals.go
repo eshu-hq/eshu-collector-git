@@ -130,7 +130,7 @@ func (r attemptReport) logAttrs() []any {
 		attrs = append(attrs, slog.Bool("retry_budget_exhausted", true))
 	}
 	if r.cleanupErr != nil {
-		attrs = append(attrs, slog.String("retry_skipped_reason", "cleanup failed: "+r.cleanupErr.Error()))
+		attrs = append(attrs, slog.String("retry_skipped_reason", "cleanup failed: "+redactCredentials(r.cleanupErr.Error())))
 	}
 	return attrs
 }
@@ -169,8 +169,10 @@ func exitStatus(err error) string {
 // run with --progress, so remote progress lines come first in a failed run:
 // the pick is the first fatal: or error: line, else the first ssh: line, else
 // the first remote: line that is not progress, else the first non-empty line,
-// else the error text. It is cut at maxErrorLine bytes. stderr arrives
-// redacted.
+// else the error text. Whichever source wins, credentials (URL userinfo,
+// token query parameters, bearer tokens, credential assignments) are scrubbed
+// here before the line reaches a log record or span event, and the result is
+// cut at maxErrorLine bytes.
 func firstErrorLine(stderr string, err error) string {
 	lines := strings.FieldsFunc(stderr, func(r rune) bool { return r == '\n' || r == '\r' })
 	for i, line := range lines {
@@ -197,6 +199,7 @@ func firstErrorLine(stderr string, err error) string {
 	if first == "" && err != nil {
 		first = err.Error()
 	}
+	first = redactCredentials(first)
 	if len(first) > maxErrorLine {
 		first = first[:maxErrorLine]
 	}

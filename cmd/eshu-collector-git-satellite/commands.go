@@ -10,16 +10,12 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"log/slog"
 	"os"
 	"strings"
-
-	"go.opentelemetry.io/otel"
 
 	collectorgit "github.com/eshu-hq/eshu-collector-git"
 	"github.com/eshu-hq/eshu-collector-git/internal/replay/parserfixture"
 	"github.com/eshu-hq/eshu-collector-git/internal/satellite"
-	"github.com/eshu-hq/eshu-collector-git/internal/telemetry"
 	"github.com/eshu-hq/eshu-parser"
 	"github.com/eshu-hq/eshu-sdk/collector"
 	"github.com/eshu-hq/eshu-sdk/collector/seed"
@@ -60,15 +56,7 @@ func runCollect(
 		return fmt.Errorf("collect: unexpected argument %q", flags.Arg(0))
 	}
 
-	instruments, _ := telemetry.NewInstruments(otel.Meter("github.com/eshu-hq/eshu-collector-git"))
-	logger := slog.New(slog.NewJSONHandler(stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
-	handler := satellite.Handler{
-		Tracer:        otel.Tracer("github.com/eshu-hq/eshu-collector-git"),
-		Instruments:   instruments,
-		Logger:        logger,
-		MaxFrameBytes: *maxFrame,
-	}
-	return stream.Run(ctx, stdin, stdout, handler.Handle, stream.RunOptions{
+	return stream.Run(ctx, stdin, stdout, bootstrappedCollectHandler(stderr, *maxFrame), stream.RunOptions{
 		MaxRequestBytes: *maxReq,
 		MaxFrameBytes:   *maxFrame,
 	})
