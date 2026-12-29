@@ -100,10 +100,20 @@ func TestGoldenMultiLanguageFixtureParity(t *testing.T) {
 		t.Fatalf(".npmrc content_body = %q, want empty under metadata policy", body)
 	}
 
-	// Verify Dockerfile redaction audit trail recorded when sensitive-looking count key was stripped.
+	// Verify the Dockerfile credential-drop count survives as a count, not a
+	// credential. collector v0.5 allowlists the exact key
+	// dockerfile_dropped_credentials as a value-bound, non-negative whole
+	// number (see redactionSafePayloadKeys / redactionCountBoundKeys in the
+	// SDK), so IsSensitiveKeyName no longer strips it and no Redaction is
+	// recorded for it. Truly sensitive keys are still stripped with an audit
+	// record; TestConvertFactAndConfigEdgeCases proves that path.
 	df := byKey["file|file:"+repoMeta.ID+":Dockerfile"]
-	if len(df.Redactions) == 0 {
-		t.Fatal("expected Dockerfile fact to carry explicit redaction record for sensitive-looking key")
+	dropped, ok := dockerfileDroppedCredentials(df.Payload)
+	if !ok {
+		t.Fatal("expected Dockerfile fact to carry numeric dockerfile_dropped_credentials count")
+	}
+	if dropped < 0 {
+		t.Fatalf("dockerfile_dropped_credentials = %v, want non-negative count", dropped)
 	}
 }
 
@@ -161,4 +171,41 @@ func TestConvertFactAndConfigEdgeCases(t *testing.T) {
 	if strings.Contains(cfg.String(), "token") {
 		t.Fatalf("RequestConfig.String unexpectedly included token: %q", cfg.String())
 	}
+}
+
+// dockerfileDroppedCredentials finds the dockerfile_dropped_credentials count
+// anywhere in a decoded fact payload and returns it as a whole number. The
+// second result is false when the key is absent or its value is not a whole
+// numeric count (the only shape collector v0.5 admits for this key).
+func dockerfileDroppedCredentials(value any) (float64, bool) {
+	switch typed := value.(type) {
+	case map[string]any:
+		for k, v := range typed {
+			if k == "dockerfile_dropped_credentials" {
+				switch n := v.(type) {
+				case float64:
+					return n, n == float64(int64(n))
+				case json.Number:
+					f, err := n.Float64()
+					return f, err == nil && f == float64(int64(f))
+				case int:
+					return float64(n), true
+				case int64:
+					return float64(n), true
+				default:
+					return 0, false
+				}
+			}
+			if got, ok := dockerfileDroppedCredentials(v); ok {
+				return got, true
+			}
+		}
+	case []any:
+		for _, elem := range typed {
+			if got, ok := dockerfileDroppedCredentials(elem); ok {
+				return got, true
+			}
+		}
+	}
+	return 0, false
 }

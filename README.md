@@ -122,6 +122,10 @@ make race
 
 Full collector integration, contract schemas, and deployment guides live in the [Eshu documentation](https://github.com/eshu-hq/eshu/tree/main/docs/public).
 
+Collector-local references:
+
+- [Telemetry reference](docs/reference/telemetry.md) — metric and span catalog, hybrid `Result.Telemetry` + OTLP export, W3C trace propagation, stderr log schema, and redaction guarantees.
+
 ## Contributing, security, and license
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Report

@@ -208,4 +208,11 @@ spec:
       schemaVersions: ["1.0.0"]
       sourceConfidence: [observed]
   telemetry:
-    metricsPrefix: eshu_dp_collector_
+    # All 39 emitted metric families share the eshu_dp_ data-plane prefix
+    # (subfamilies include eshu_dp_collector_*, eshu_dp_git_*,
+    # eshu_dp_documentation_*, eshu_dp_scip_*, eshu_dp_tfstate_*). Metric
+    # deltas relay to the host in the closing terminal frame
+    # (collector.Result.Telemetry); spans export via bounded OTLP when
+    # OTEL_EXPORTER_OTLP_ENDPOINT is set. Full catalog:
+    # docs/reference/telemetry.md.
+    metricsPrefix: eshu_dp_
