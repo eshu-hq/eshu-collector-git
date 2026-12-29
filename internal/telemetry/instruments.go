@@ -13,6 +13,7 @@ import (
 // collector satellite. Nil fields are tolerated by all callers.
 type Instruments struct {
 	ContentStorePolicyFiles              metric.Int64Counter
+	ContentBodyWithheld                  metric.Int64Counter
 	ReconcileParseSkipDecisions          metric.Int64Counter
 	PreparseIdentityDropped              metric.Int64Counter
 	DiscoveryDirsSkipped                 metric.Int64Counter
@@ -65,6 +66,7 @@ func NewInstruments(meter metric.Meter) (*Instruments, error) {
 		desc   string
 	}{
 		{&inst.ContentStorePolicyFiles, "eshu_dp_collector_content_store_files_total", "Files the git collector applied a non-store content-store policy to"},
+		{&inst.ContentBodyWithheld, "eshu_dp_collector_content_body_withheld_total", "Content bodies withheld (metadata-only downgrade) by bounded reason"},
 		{&inst.ReconcileParseSkipDecisions, "eshu_dp_collector_reconcile_parse_skip_decisions_total", "Pre-parse skip decisions of forced git reconciles by outcome"},
 		{&inst.PreparseIdentityDropped, "eshu_dp_collector_preparse_identity_dropped_total", "Git snapshots and fact streams that kept the pre-parse identity off a generation"},
 		{&inst.DiscoveryDirsSkipped, "eshu_dp_discovery_dirs_skipped_total", "Directories pruned during file discovery"},

@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.4] - 2026-12-29
+
+### Fixed
+
+- Downgrade a `content` fact whose `content_body` exceeds the `-max-frame-bytes` NDJSON frame limit to metadata-only (`content_body: ""`, all other keys preserved) instead of failing the whole generation with a missing-terminal EOF (#20). Withheld bodies increment `eshu_dp_collector_content_body_withheld_total{reason="frame_limit"}`; an oversized non-`content` fact logs the failure class (`failure_class="frame_too_large"`) and emits a failure status frame (closing with a `terminal` frame when no facts have been emitted yet). Raising `-max-frame-bytes` later does not re-emit withheld bodies for repositories that preparse-skip until a re-parse occurs.
+
 ## [0.3.3] - 2026-12-28
 
 ### Changed

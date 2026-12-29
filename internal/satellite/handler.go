@@ -5,6 +5,7 @@ package satellite
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"path/filepath"
 	"time"
@@ -34,7 +35,15 @@ type Handler struct {
 	Instruments *telemetry.Instruments
 	Logger      *slog.Logger
 	Now         func() time.Time
+	// MaxFrameBytes is the NDJSON frame byte budget the emitter enforces
+	// (wired from the same -max-frame-bytes flag as stream.RunOptions).
+	// Zero disables the oversized-body fast path; the ErrFrameTooLarge
+	// fallback downgrade still applies.
+	MaxFrameBytes int64
 }
+
+// contentWithheld counts metadata-only content downgrades in one generation.
+type contentWithheld struct{ count int }
 
 // Handle implements stream.Handler: decodes stdin Request.Config, prepares or
 // inspects the repository workspace, evaluates delta/preparse decisions, runs
@@ -301,6 +310,8 @@ func (h Handler) Handle(
 		Logger:      h.Logger,
 	}
 	emitStart := h.now()
+	withheld := &contentWithheld{}
+	lastFactKind := ""
 	summary, err := git.StreamFacts(
 		ctx,
 		prep.repoPath,
@@ -314,13 +325,14 @@ func (h Handler) Handle(
 		cfg.Ref,
 		recorder,
 		func(env facts.Envelope) error {
-			fact := ConvertFact(env, req.Claim, repoMeta, prep.repoPath, startedAt.UTC())
-			return emitter.EmitFact(fact)
+			lastFactKind = env.FactKind
+			return h.emitFact(ctx, emitter, env, req, repoMeta, prep.repoPath, startedAt.UTC(), withheld)
 		},
 	)
 	if err != nil {
-		return stream.Terminal{}, err
+		return h.streamFactsFailure(ctx, req, emitter, err, lastFactKind, startedAt)
 	}
+	h.logContentWithheldSummary(ctx, req, repoMeta, withheld)
 	if h.Instruments != nil && h.Instruments.FactsEmitted != nil {
 		h.Instruments.FactsEmitted.Add(ctx, summary.FactCount)
 	}
@@ -363,6 +375,99 @@ func (h Handler) Handle(
 			summary.DroppedPaths,
 		),
 	}, nil
+}
+
+// emitFact converts env and writes it, downgrading an oversized content body
+// to metadata-only (content_body="") so one large file cannot kill the
+// generation. The input payload is never mutated; file, content_entity,
+// tombstone, and empty-body facts are never downgraded.
+func (h Handler) emitFact(
+	ctx context.Context, emitter *stream.Emitter, env facts.Envelope,
+	req collector.Request, repo repositoryidentity.Metadata, repoPath string,
+	observedAt time.Time, withheld *contentWithheld,
+) error {
+	if withheld == nil {
+		withheld = &contentWithheld{}
+	}
+	body, downgradable := "", false
+	if env.FactKind == "content" && !env.IsTombstone {
+		body, downgradable = env.Payload["content_body"].(string)
+		downgradable = downgradable && body != ""
+	}
+	if downgradable && h.MaxFrameBytes > 0 && int64(len(body)) > h.MaxFrameBytes {
+		return h.emitWithheldContent(ctx, emitter, env, body, req, repo, repoPath, observedAt, withheld)
+	}
+	err := emitter.EmitFact(ConvertFact(env, req.Claim, repo, repoPath, observedAt))
+	if err != nil && downgradable && errors.Is(err, stream.ErrFrameTooLarge) {
+		return h.emitWithheldContent(ctx, emitter, env, body, req, repo, repoPath, observedAt, withheld)
+	}
+	return err
+}
+
+func (h Handler) emitWithheldContent(
+	ctx context.Context, emitter *stream.Emitter, env facts.Envelope, body string,
+	req collector.Request, repo repositoryidentity.Metadata, repoPath string,
+	observedAt time.Time, withheld *contentWithheld,
+) error {
+	payload := cloneMapAll(env.Payload)
+	payload["content_body"] = ""
+	downgraded := env
+	downgraded.Payload = payload
+	if err := emitter.EmitFact(ConvertFact(downgraded, req.Claim, repo, repoPath, observedAt)); err != nil {
+		return err
+	}
+	withheld.count++
+	if h.Instruments != nil && h.Instruments.ContentBodyWithheld != nil {
+		h.Instruments.ContentBodyWithheld.Add(ctx, 1, metric.WithAttributes(
+			attribute.String(telemetry.MetricDimensionReason, "frame_limit")))
+	}
+	if h.Logger != nil && withheld.count <= 10 {
+		path, _ := env.Payload["content_path"].(string)
+		h.Logger.WarnContext(ctx, "content_body_withheld_frame_limit",
+			slog.String("repository_id", repo.ID),
+			slog.String("scope_id", req.Claim.Scope.ID),
+			slog.String("generation_id", req.Claim.GenerationID),
+			slog.String("content_path", path),
+			slog.Int("body_bytes", len(body)),
+			slog.Int64("frame_limit", h.MaxFrameBytes))
+	}
+	return nil
+}
+
+func (h Handler) logContentWithheldSummary(ctx context.Context, req collector.Request, repo repositoryidentity.Metadata, withheld *contentWithheld) {
+	if h.Logger == nil || withheld == nil || withheld.count == 0 {
+		return
+	}
+	h.Logger.WarnContext(ctx, "content_body_withheld_summary",
+		slog.String("repository_id", repo.ID),
+		slog.String("scope_id", req.Claim.Scope.ID),
+		slog.String("generation_id", req.Claim.GenerationID),
+		slog.Int("withheld_count", withheld.count),
+		slog.Int64("frame_limit", h.MaxFrameBytes))
+}
+
+// streamFactsFailure classifies an unrecoverable StreamFacts error. Cancel
+// and broken-writer errors cannot be framed, so they propagate untouched;
+// anything else closes with a clean terminal failure. Never logs a body.
+func (h Handler) streamFactsFailure(
+	ctx context.Context, req collector.Request, emitter *stream.Emitter,
+	err error, factKind string, startedAt time.Time,
+) (stream.Terminal, error) {
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) ||
+		errors.Is(err, stream.ErrWriteFailed) || errors.Is(err, stream.ErrEmitterClosed) {
+		return stream.Terminal{}, err
+	}
+	failureClass := "stream_facts_failed"
+	if errors.Is(err, stream.ErrFrameTooLarge) {
+		failureClass = "frame_too_large"
+	}
+	if h.Logger != nil {
+		h.Logger.WarnContext(ctx, "stream_facts_failed",
+			slog.String("fact_kind", factKind),
+			slog.String("failure_class", failureClass),
+			slog.String("error", err.Error()))
+	}
+	return h.terminalFailure(req, emitter, failureClass, false, startedAt)
 }
 
 func (h Handler) now() time.Time {

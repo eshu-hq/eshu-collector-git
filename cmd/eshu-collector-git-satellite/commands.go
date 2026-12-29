@@ -63,9 +63,10 @@ func runCollect(
 	instruments, _ := telemetry.NewInstruments(otel.Meter("github.com/eshu-hq/eshu-collector-git"))
 	logger := slog.New(slog.NewJSONHandler(stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	handler := satellite.Handler{
-		Tracer:      otel.Tracer("github.com/eshu-hq/eshu-collector-git"),
-		Instruments: instruments,
-		Logger:      logger,
+		Tracer:        otel.Tracer("github.com/eshu-hq/eshu-collector-git"),
+		Instruments:   instruments,
+		Logger:        logger,
+		MaxFrameBytes: *maxFrame,
 	}
 	return stream.Run(ctx, stdin, stdout, handler.Handle, stream.RunOptions{
 		MaxRequestBytes: *maxReq,

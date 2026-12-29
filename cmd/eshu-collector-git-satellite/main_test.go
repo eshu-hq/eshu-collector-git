@@ -29,8 +29,8 @@ func TestVersionSubcommandJSON(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
 		t.Fatalf("unmarshal version JSON: %v (raw=%s)", err, stdout.String())
 	}
-	if got.Version != "0.3.3" {
-		t.Fatalf("version = %q, want 0.3.3", got.Version)
+	if got.Version != "0.3.4" {
+		t.Fatalf("version = %q, want 0.3.4", got.Version)
 	}
 	if got.ParserVersion != "v0.3.0" {
 		t.Fatalf("parser_version = %q, want v0.3.0", got.ParserVersion)
