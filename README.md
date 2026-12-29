@@ -96,9 +96,12 @@ generation plus one summary line.
 Withheld bodies are not re-emitted later by raising `-max-frame-bytes`:
 repositories that preparse-skip a generation keep the metadata-only fact
 until a re-parse occurs (for example a new commit, a parser/config change,
-or a forced full snapshot). An oversized non-`content` fact cannot be
-downgraded this way; it closes the stream with a terminal failure
-(`failure_class="frame_too_large"`) instead of a missing-terminal EOF.
+or a forced full snapshot). An oversized non-`content` fact cannot be downgraded this way; the handler
+logs the fact kind and failure class (`failure_class="frame_too_large"`) and
+emits a failure status frame, closing with a `terminal` frame when no facts
+have been emitted yet (per the `collector-sdk/v1alpha4` contract, once facts
+have been emitted the stream cannot emit `ResultTerminal` and the host
+handles the failure).
 
 ## Prebuilt CI `.scip` Ingestion and Pure-Go `go/types`
 
