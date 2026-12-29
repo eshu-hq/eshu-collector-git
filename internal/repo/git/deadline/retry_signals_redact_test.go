@@ -79,6 +79,71 @@ func TestFirstErrorLineRedactsCredentials(t *testing.T) {
 			`fatal: auth failed api_key: "` + secret + `"`,
 			errors.New("exit status 128"),
 		},
+		{
+			"json quoted password object",
+			`{"password": "` + secret + `"}`,
+			errors.New("exit status 128"),
+		},
+		{
+			"json quoted password object with fatal prefix",
+			`fatal: {"password": "` + secret + `"}`,
+			errors.New("exit status 128"),
+		},
+		{
+			"json quoted api key after non-sensitive prefix",
+			`error: "api_key": "` + secret + `"`,
+			errors.New("exit status 128"),
+		},
+		{
+			"single-quoted password key assignment",
+			`fatal: 'password': '` + secret + `'`,
+			errors.New("exit status 128"),
+		},
+		{
+			"bare basic assignment",
+			"fatal: auth failed: basic=" + secret,
+			errors.New("exit status 128"),
+		},
+		{
+			"bare bearer assignment",
+			"fatal: auth failed: bearer=" + secret,
+			errors.New("exit status 128"),
+		},
+		{
+			"bare digest assignment",
+			"fatal: auth failed: digest=" + secret,
+			errors.New("exit status 128"),
+		},
+		{
+			"colon-form bearer auth value",
+			"fatal: Bearer:" + secret,
+			errors.New("exit status 128"),
+		},
+		{
+			"colon-form basic auth value",
+			"fatal: Basic:" + secret,
+			errors.New("exit status 128"),
+		},
+		{
+			"colon-form token auth value",
+			"fatal: Token:" + secret,
+			errors.New("exit status 128"),
+		},
+		{
+			"colon-form digest auth value",
+			"fatal: Digest:" + secret,
+			errors.New("exit status 128"),
+		},
+		{
+			"uppercase basic assignment in err fallback",
+			"",
+			errors.New("BASIC=" + secret),
+		},
+		{
+			"bare json password in err fallback",
+			"",
+			errors.New(`{"password": "` + secret + `"}`),
+		},
 	}
 	for _, row := range rows {
 		t.Run(row.name, func(t *testing.T) {
