@@ -79,24 +79,25 @@ Binary: `/usr/local/bin/eshu-collector-git-satellite`
 ## Oversized content bodies and the frame limit
 
 Each NDJSON frame is bounded by `-max-frame-bytes` (default 16 MiB). When a
-`content` fact's `content_body` would exceed that budget — either because the
-raw body is larger than the limit or because JSON escaping expands it past
-the limit on the wire — the satellite deterministically downgrades that one
-fact to metadata-only: `content_body` is emitted as `""` while every other
-key (`content_path`, `content_digest`, `language`, `commit_sha`,
-`artifact_type`, `template_dialect`, `iac_relevant`,
-`dockerfile_install_names`, …) is preserved, and the matching `file` and
-`content_entity` facts are emitted unchanged. The generation still ends
-`complete`; the downgrade never sets `stream_dropped` and never changes the
-preparse identity. Each withheld body increments
+`content` fact's `content_body` or a `file` fact's echoed
+`parsed_file_data.source` would exceed that budget — either because the raw
+body is larger than the limit or because JSON escaping expands it past the
+limit on the wire — the satellite deterministically downgrades that raw body
+field to `""` while preserving every other key (`content_path`,
+`content_digest`, `language`, `commit_sha`, `artifact_type`,
+`template_dialect`, `iac_relevant`, `dockerfile_install_names`, parsed file
+buckets, …) and emitting `content_entity` facts unchanged. The generation
+still ends `complete`; the downgrade never sets `stream_dropped` and never
+changes the preparse identity. Each withheld raw body increments
 `eshu_dp_collector_content_body_withheld_total{reason="frame_limit"}` and is
-logged (path and sizes only, never the body), capped at 10 paths per
-generation plus one summary line.
+logged (fact kind, path, and sizes only, never the body), capped at 10 entries
+per generation plus one summary line.
 
 Withheld bodies are not re-emitted later by raising `-max-frame-bytes`:
 repositories that preparse-skip a generation keep the metadata-only fact
 until a re-parse occurs (for example a new commit, a parser/config change,
-or a forced full snapshot). An oversized non-`content` fact cannot be downgraded this way; the handler
+or a forced full snapshot). An oversized fact without a downgradable whole-file
+raw body cannot be downgraded this way; the handler
 logs the fact kind and failure class (`failure_class="frame_too_large"`) and
 emits a failure status frame, closing with a `terminal` frame when no facts
 have been emitted yet (per the `collector-sdk/v1alpha4` contract, once facts
