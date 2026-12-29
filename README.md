@@ -76,6 +76,30 @@ Binary: `/usr/local/bin/eshu-collector-git-satellite`
 | `reconcile`, `reconcile_reason`, `max_skips`, `active_generation` | Pure preparse skip/stamp decision returning `unchanged` when content identity matches. |
 | `parse_workers`, `emit_dataflow`, `scip_enabled`, `scip_languages`, `scip_artifact_paths`, `go_types_enabled`, `ignored_path_globs`, `preserved_path_globs` | Discovery, parser concurrency, SCIP CLI/artifact intake (`[]string`), pure-Go `go/types` toggle (tri-state, defaults to `true`), and dataflow options. |
 
+## Oversized content bodies and the frame limit
+
+Each NDJSON frame is bounded by `-max-frame-bytes` (default 16 MiB). When a
+`content` fact's `content_body` would exceed that budget — either because the
+raw body is larger than the limit or because JSON escaping expands it past
+the limit on the wire — the satellite deterministically downgrades that one
+fact to metadata-only: `content_body` is emitted as `""` while every other
+key (`content_path`, `content_digest`, `language`, `commit_sha`,
+`artifact_type`, `template_dialect`, `iac_relevant`,
+`dockerfile_install_names`, …) is preserved, and the matching `file` and
+`content_entity` facts are emitted unchanged. The generation still ends
+`complete`; the downgrade never sets `stream_dropped` and never changes the
+preparse identity. Each withheld body increments
+`eshu_dp_collector_content_body_withheld_total{reason="frame_limit"}` and is
+logged (path and sizes only, never the body), capped at 10 paths per
+generation plus one summary line.
+
+Withheld bodies are not re-emitted later by raising `-max-frame-bytes`:
+repositories that preparse-skip a generation keep the metadata-only fact
+until a re-parse occurs (for example a new commit, a parser/config change,
+or a forced full snapshot). An oversized non-`content` fact cannot be
+downgraded this way; it closes the stream with a terminal failure
+(`failure_class="frame_too_large"`) instead of a missing-terminal EOF.
+
 ## Prebuilt CI `.scip` Ingestion and Pure-Go `go/types`
 
 1. **Prebuilt CI `.scip` artifacts (`internal/repo/git/scipprebuilt`)**: Automatically discovers `.scip` protobuf files at repo-local locations (`index.scip`, `*.scip`, `.eshu/*.scip`, `.scip/*.scip`, symlink-contained inside the repository root) and explicit `scip_artifact_paths` (`ESHU_SCIP_ARTIFACT_PATHS` CSV env fallback). Enforces `128 MiB` per-file and `16` per-repo caps, validates document paths and definition line bounds, emits `CALLS`/`REFERENCES` (`resolution_method="scip"`) and `IMPLEMENTS` (`implemented_interfaces_resolution_method="scip"`), stamps `exact_resolution_covered`/`exact_resolution_source`, and records `eshu_dp_collector_scip_artifacts_ingested_total`, `eshu_dp_collector_scip_artifacts_skipped_total`, and `eshu_dp_collector_scip_edges_emitted_total`.

@@ -26,6 +26,9 @@ func TestNewInstrumentsRegistersAllMetrics(t *testing.T) {
 	if SnapshotStagePrebuiltSCIP != "prebuilt_scip" || SnapshotStageGoTypes != "go_types" {
 		t.Fatalf("exact stage constants = %q/%q", SnapshotStagePrebuiltSCIP, SnapshotStageGoTypes)
 	}
+	if inst.ContentBodyWithheld == nil {
+		t.Fatal("expected eshu_dp_collector_content_body_withheld_total instrument to be initialized")
+	}
 	if inst.ContentStorePolicyFiles == nil || inst.FilesParsed == nil || inst.FactsEmitted == nil || inst.CollectorSnapshotStageDuration == nil {
 		t.Fatal("expected core metric instruments to be initialized")
 	}
