@@ -50,11 +50,11 @@ func newCollectRuntime(
 	meter := rt.Meter(collectorScopeName)
 	instruments, err := telemetry.NewInstruments(meter)
 	if err != nil {
-		_ = rt.Shutdown(rtCtx)
+		_ = rt.Shutdown(context.WithoutCancel(rtCtx))
 		return ctx, nil, nil, fmt.Errorf("collect: register instruments: %w", err)
 	}
 	if _, err := tfstate.NewDiscoveryMetrics(meter); err != nil {
-		_ = rt.Shutdown(rtCtx)
+		_ = rt.Shutdown(context.WithoutCancel(rtCtx))
 		return ctx, nil, nil, fmt.Errorf("collect: register discovery metrics: %w", err)
 	}
 	return rtCtx, rt, instruments, nil
@@ -73,7 +73,7 @@ func bootstrappedCollectHandler(stderr io.Writer, maxFrameBytes int64) stream.Ha
 			return stream.Terminal{}, err
 		}
 		defer func() {
-			if shutdownErr := rt.Shutdown(rtCtx); shutdownErr != nil && rt.Logger != nil {
+			if shutdownErr := rt.Shutdown(context.WithoutCancel(rtCtx)); shutdownErr != nil && rt.Logger != nil {
 				rt.Logger.WarnContext(rtCtx, "telemetry shutdown incomplete; span export may be partial")
 			}
 		}()
@@ -88,7 +88,7 @@ func bootstrappedCollectHandler(stderr io.Writer, maxFrameBytes int64) stream.Ha
 		if err != nil {
 			return terminal, err
 		}
-		deltas, telErr := rt.CollectTelemetry(rtCtx)
+		deltas, telErr := rt.CollectTelemetry(context.WithoutCancel(rtCtx))
 		if telErr != nil {
 			if rt.Logger != nil {
 				rt.Logger.WarnContext(rtCtx, "telemetry snapshot failed; terminal carries no metric deltas")

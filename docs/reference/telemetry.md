@@ -130,9 +130,10 @@ registered family loses the manifest prefix or disappears from this file.
 Logs use the canonical `telemetrycontract.NewLogger` (via
 `CollectorRuntime.Logger`) and go to **stderr** as one JSON object per line.
 Records carry `timestamp` (RFC3339Nano, UTC), `severity_text`,
-`severity_number`, `message`, `service_name` (`eshu-collector-git`),
+`message`, `service_name` (`eshu-collector-git`),
 `service_namespace` (`eshu`), `component` (`collector`), `runtime_role`
-(`collector`), plus `trace_id` and `span_id` when a span is active. Nothing
+(`collector`), plus `trace_id`, `span_id`, and `severity_number` when a
+span is active. Nothing
 but NDJSON protocol frames is ever written to stdout.
 
 ## Environment variables
@@ -142,7 +143,7 @@ but NDJSON protocol frames is ever written to stdout.
 | `TRACEPARENT`, `TRACESTATE` | W3C trace context fallback when the request carries none |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Enables OTLP span export to this endpoint; unset means spans stay in-process (metrics and logs are unaffected) |
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | `grpc` or `http/protobuf` |
-| `OTEL_EXPORTER_OTLP_INSECURE` | Disables TLS for bare `host:port` OTLP endpoints when truthy |
+| `OTEL_EXPORTER_OTLP_INSECURE` | Disables TLS for bare `host:port` OTLP endpoints when set to `true` (case-insensitive) |
 
 OTLP shutdown is bounded (default 500 ms) and non-fatal: a slow or dead
 collector endpoint delays process exit by at most the timeout and never

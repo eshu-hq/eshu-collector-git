@@ -49,6 +49,36 @@ func TestFirstErrorLineRedactsCredentials(t *testing.T) {
 			"",
 			errors.New("request failed api_key=" + secret),
 		},
+		{
+			"basic auth in stderr line",
+			"fatal: Authentication failed: Authorization: Basic " + secret,
+			errors.New("exit status 128"),
+		},
+		{
+			"token auth in stderr line",
+			"fatal: Authentication failed: Authorization: Token " + secret,
+			errors.New("exit status 128"),
+		},
+		{
+			"digest auth in stderr line",
+			"fatal: Authentication failed: Authorization: Digest " + secret,
+			errors.New("exit status 128"),
+		},
+		{
+			"double-quoted password assignment",
+			`fatal: auth failed password="` + secret + `"`,
+			errors.New("exit status 128"),
+		},
+		{
+			"single-quoted api key assignment",
+			"fatal: auth failed api_key='" + secret + "'",
+			errors.New("exit status 128"),
+		},
+		{
+			"colon double-quoted api key assignment",
+			`fatal: auth failed api_key: "` + secret + `"`,
+			errors.New("exit status 128"),
+		},
 	}
 	for _, row := range rows {
 		t.Run(row.name, func(t *testing.T) {
@@ -68,12 +98,13 @@ func TestFirstErrorLineRedactsCredentials(t *testing.T) {
 func TestAttemptReportAttrsRedactCredentials(t *testing.T) {
 	const secret = "s3cr3t-canary-value"
 	report := attemptReport{
-		command: Command{Operation: "fetch", Host: "github.com", Scope: "repository:r_1"},
-		attempt: 1,
-		err:     errors.New("clone https://deploy:" + secret + "@github.com/org/repo.git failed"),
-		stderr:  "fatal: unable to access 'https://deploy:" + secret + "@github.com/org/repo.git/'",
-		class:   "auth",
-		outcome: outcomeFailed,
+		command:    Command{Operation: "fetch", Host: "github.com", Scope: "repository:r_1"},
+		attempt:    1,
+		err:        errors.New("clone https://deploy:" + secret + "@github.com/org/repo.git failed"),
+		stderr:     "fatal: unable to access 'https://deploy:" + secret + "@github.com/org/repo.git/'",
+		class:      "auth",
+		outcome:    outcomeFailed,
+		cleanupErr: errors.New(`cleanup failed Authorization: Basic ` + secret + ` password="` + secret + `"`),
 	}
 	for _, attr := range report.logAttrs() {
 		if s, ok := attr.(interface{ String() string }); ok && strings.Contains(s.String(), secret) {

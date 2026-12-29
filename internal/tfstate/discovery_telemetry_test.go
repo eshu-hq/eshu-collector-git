@@ -8,6 +8,8 @@ import (
 	"io"
 	"testing"
 
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+
 	"github.com/eshu-hq/eshu-sdk/collector"
 	sdkotel "github.com/eshu-hq/eshu-sdk/otel"
 )
@@ -29,6 +31,9 @@ func TestDiscoveryCandidatesRelayViaBootstrappedTelemetry(t *testing.T) {
 		t.Fatalf("BootstrapCollector: %v", err)
 	}
 	defer func() { _ = rt.Shutdown(context.Background()) }()
+
+	sr := tracetest.NewSpanRecorder()
+	rt.TracerProvider.RegisterSpanProcessor(sr)
 
 	metrics, err := NewDiscoveryMetrics(rt.Meter("github.com/eshu-hq/eshu-collector-git"))
 	if err != nil {
@@ -68,5 +73,22 @@ func TestDiscoveryCandidatesRelayViaBootstrappedTelemetry(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("telemetry counters = %+v, want eshu_dp_tfstate_discovery_candidates_total{source=seed} >= 1", telemetry.Counters)
+	}
+
+	foundSpan := false
+	for _, span := range sr.Ended() {
+		if span.Name() != "tfstate.discovery.resolve" {
+			continue
+		}
+		foundSpan = true
+		if got := span.SpanContext().TraceID().String(); got != "4bf92f3577b34da6a3ce929d0e0e4736" {
+			t.Errorf("tfstate.discovery.resolve trace_id = %q, want host traceparent 4bf92f3577b34da6a3ce929d0e0e4736", got)
+		}
+		if got := span.Parent().SpanID().String(); got != "00f067aa0ba902b7" {
+			t.Errorf("tfstate.discovery.resolve parent span_id = %q, want host traceparent 00f067aa0ba902b7", got)
+		}
+	}
+	if !foundSpan {
+		t.Fatalf("ended spans = %v, want tfstate.discovery.resolve joining the host traceparent", sr.Ended())
 	}
 }
