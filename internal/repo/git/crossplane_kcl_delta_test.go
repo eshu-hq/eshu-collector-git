@@ -177,6 +177,23 @@ spec:
 `)
 	writeFile(t, dir, "deploy/kcl/kcl.mod", "[package]\nname = \"deploy-bucket\"\nversion = \"1.0.0\"\n")
 	writeFile(t, dir, "deploy/kcl/main.k", `_b = { "krm.kcl.dev/composition-resource-name" = "deploy-res" }`)
+	writeFile(t, dir, "modules/kcl/bucket/composition.yaml", `apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: nested-kcl-bucket
+spec:
+  mode: Pipeline
+  pipeline:
+    - step: render
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: oci://registry.example.org/platform/kcl-nested-bucket:v1.0.0
+`)
+	writeFile(t, dir, "modules/kcl/bucket/kcl/kcl.mod", "[package]\nname = \"nested-bucket\"\nversion = \"1.0.0\"\n")
+	writeFile(t, dir, "modules/kcl/bucket/kcl/main.k", `_n = { "krm.kcl.dev/composition-resource-name" = "nested-res" }`)
 	writeFile(t, dir, "other/unrelated.yaml", "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: unrelated\n")
 	runGitCmd(t, dir, "add", "-A")
 	runGitCmd(t, dir, "commit", "-m", "initial")
@@ -210,6 +227,26 @@ spec:
 		t.Fatalf("unexpected other/unrelated.yaml in DeltaRelativePaths: %#v", deltaSnap.DeltaRelativePaths)
 	}
 	assertSnapshotCompositionKCLState(t, deltaSnap, 1, "deploy-res", "in_repo_kcl")
+
+	// Nested ancestor directory named "kcl" (modules/kcl/bucket/kcl/main.k)
+	// must still expand modules/kcl/bucket/composition.yaml.
+	nestedSnap, err := snapshotter.SnapshotRepository(context.Background(), SelectedRepository{
+		RepoPath:               dir,
+		RemoteURL:              "https://github.com/acme/sub-kcl.git",
+		DisplayName:            "sub-kcl",
+		GitRefs:                refs,
+		SourceCommitSHA:        head,
+		Delta:                  true,
+		DeltaBaselineCommitSHA: head,
+		FileTargets:            []string{filepath.Join(dir, "modules", "kcl", "bucket", "kcl", "main.k")},
+	})
+	if err != nil {
+		t.Fatalf("nestedSnap SnapshotRepository: %v", err)
+	}
+	if !slices.Contains(nestedSnap.DeltaRelativePaths, "modules/kcl/bucket/composition.yaml") {
+		t.Fatalf("expected modules/kcl/bucket/composition.yaml in DeltaRelativePaths, got %#v", nestedSnap.DeltaRelativePaths)
+	}
+	assertSnapshotCompositionKCLState(t, nestedSnap, 1, "nested-res", "in_repo_kcl")
 }
 
 func TestSnapshotRepositoryHonorsRepoDiscoveryConfigAndEshuIgnoreForKCL(t *testing.T) {

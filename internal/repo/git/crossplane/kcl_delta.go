@@ -117,7 +117,7 @@ func touchedKCLParentDirs(deltaRelativePaths []string) (rootTouched bool, parent
 				continue
 			}
 			if hasExcludedKCLSubdir(segments[i+1 : len(segments)-1]) {
-				break
+				continue
 			}
 			if i == 0 {
 				rootTouched = true
@@ -127,7 +127,6 @@ func touchedKCLParentDirs(deltaRelativePaths []string) (rootTouched bool, parent
 				parentDirs = make(map[string]struct{})
 			}
 			parentDirs[strings.Join(segments[:i], "/")] = struct{}{}
-			break
 		}
 	}
 	return rootTouched, parentDirs
