@@ -35,6 +35,7 @@ func TestKCLReadAndScanSkipFIFOsWithoutBlocking(t *testing.T) {
 		canonicalRepoRoot(repo),
 		filepath.Join(repo, "kcl"),
 		discovery.PathRules{},
+		nil,
 		maxKCLScanFiles,
 		maxKCLModuleTotalBytes,
 		nil,

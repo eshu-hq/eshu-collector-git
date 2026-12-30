@@ -24,6 +24,7 @@ func scanKCLDirResourceNamesWithCaps(
 	realRepoRoot string,
 	kclDir string,
 	pathRules discovery.PathRules,
+	eshuIgnored func(string) bool,
 	maxFiles int,
 	maxTotalBytes int64,
 	logger *slog.Logger,
@@ -64,7 +65,7 @@ func scanKCLDirResourceNamesWithCaps(
 		if !ok {
 			return nil
 		}
-		if pathRules.ExcludesFile(relPath) {
+		if pathRules.ExcludesFile(relPath) || (eshuIgnored != nil && eshuIgnored(resolvedFile)) {
 			return nil
 		}
 		if scannedFiles >= maxFiles || scannedBytes >= maxTotalBytes {
@@ -125,7 +126,7 @@ func resolvePathInsideRootWithRel(realRepoRoot, targetPath string) (resolved, re
 	if err != nil {
 		return "", "", false
 	}
-	if rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+	if rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return "", "", false
 	}
 	return resolved, filepath.ToSlash(rel), true

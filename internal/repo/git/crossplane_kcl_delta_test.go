@@ -212,6 +212,59 @@ spec:
 	assertSnapshotCompositionKCLState(t, deltaSnap, 1, "deploy-res", "in_repo_kcl")
 }
 
+func TestSnapshotRepositoryHonorsRepoDiscoveryConfigAndEshuIgnoreForKCL(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	runGitCmd(t, dir, "init", "-b", "main")
+	writeFile(t, dir, "composition.yaml", `apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: governed-bucket
+spec:
+  mode: Pipeline
+  pipeline:
+    - step: render
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: oci://registry.example.org/platform/kcl-governed-bucket:v1.0.0
+`)
+	writeFile(t, dir, "kcl/kcl.mod", "[package]\nname = \"governed-bucket\"\nversion = \"1.0.0\"\n")
+	writeFile(t, dir, "kcl/main.k", `_kept = { "krm.kcl.dev/composition-resource-name" = "kept-bucket" }`)
+	writeFile(t, dir, "kcl/gen/generated.k", `_gen = { "krm.kcl.dev/composition-resource-name" = "skip-discovery-json" }`)
+	writeFile(t, dir, "kcl/third_party/vendored.k", `_v = { "krm.kcl.dev/composition-resource-name" = "skip-vendor-roots" }`)
+	writeFile(t, dir, "kcl/ignored_by_eshuignore.k", `_i = { "krm.kcl.dev/composition-resource-name" = "skip-eshuignore" }`)
+	writeFile(t, dir, ".eshu/discovery.json", `{"ignored_path_globs":[{"path":"kcl/gen/**","reason":"generated"}]}`)
+	writeFile(t, dir, ".eshu/vendor-roots.json", `{"vendor_roots":[{"path":"kcl/third_party"}]}`)
+	writeFile(t, dir, ".eshuignore", "kcl/ignored_by_eshuignore.k\n")
+	runGitCmd(t, dir, "add", "-A")
+	runGitCmd(t, dir, "commit", "-m", "add governed kcl repo")
+	head := runGitCmd(t, dir, "rev-parse", "HEAD")
+
+	snapshotter := NativeRepositorySnapshotter{
+		ParseWorkers: 1,
+		Logger:       slog.New(slog.NewTextHandler(io.Discard, nil)),
+	}
+	refs, err := LocalGitRefs(context.Background(), dir)
+	if err != nil {
+		t.Fatalf("LocalGitRefs: %v", err)
+	}
+	snap, err := snapshotter.SnapshotRepository(context.Background(), SelectedRepository{
+		RepoPath:        dir,
+		RemoteURL:       "https://github.com/acme/governed-kcl.git",
+		DisplayName:     "governed-kcl",
+		GitRefs:         refs,
+		SourceCommitSHA: head,
+	})
+	if err != nil {
+		t.Fatalf("SnapshotRepository: %v", err)
+	}
+	assertSnapshotCompositionKCLState(t, snap, 1, "kept-bucket", "in_repo_kcl")
+}
+
 func assertSnapshotCompositionKCLState(
 	t *testing.T,
 	snap RepositorySnapshot,

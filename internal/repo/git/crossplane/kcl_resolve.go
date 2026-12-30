@@ -55,17 +55,20 @@ type stagedCompositionUpdate struct {
 }
 
 type kclEnrichOptions struct {
-	pathRules     discovery.PathRules
-	maxFiles      int
-	maxTotalBytes int64
-	onBeforeScan  func(kclDir string)
+	pathRules       discovery.PathRules
+	honorEshuIgnore bool
+	eshuIgnored     func(string) bool
+	maxFiles        int
+	maxTotalBytes   int64
+	onBeforeScan    func(kclDir string)
 }
 
-func defaultKCLEnrichOptions(pathRules discovery.PathRules) kclEnrichOptions {
+func defaultKCLEnrichOptions(pathRules discovery.PathRules, honorEshuIgnore bool) kclEnrichOptions {
 	return kclEnrichOptions{
-		pathRules:     pathRules,
-		maxFiles:      maxKCLScanFiles,
-		maxTotalBytes: maxKCLModuleTotalBytes,
+		pathRules:       pathRules,
+		honorEshuIgnore: honorEshuIgnore,
+		maxFiles:        maxKCLScanFiles,
+		maxTotalBytes:   maxKCLModuleTotalBytes,
 	}
 }
 
@@ -74,23 +77,32 @@ func defaultKCLEnrichOptions(pathRules discovery.PathRules) kclEnrichOptions {
 // external KCL artifacts (for example oci://... or git::...).
 //
 // Matching is fail-closed: a kcl/ directory is admitted only when its kcl.mod
-// resolves inside the repository root, declares a [package] name matching the
-// external artifact basename (exact or without a leading "kcl-" prefix), and
-// yields at least one static composition-resource-name from bounded non-test
-// *.k files (scanned lazily only after the package name matches). Updates are
-// staged and applied in lockstep to both parsedFiles (file facts) and
-// shapeFiles (content_entity facts) only after resolution completes without
-// error; if ctx is cancelled mid-call, nothing is mutated and ctx.Err() is
-// returned.
+// resolves strictly inside the repository root, declares a [package] name
+// matching the external artifact basename (exact or without a leading "kcl-"
+// prefix), and yields at least one static composition-resource-name from
+// bounded non-test *.k files (scanned lazily only after the package name
+// matches, honoring both pathRules and repo-local .eshuignore when
+// honorEshuIgnore is true). Updates are staged and applied in lockstep to both
+// parsedFiles (file facts) and shapeFiles (content_entity facts) only after
+// resolution completes without error; if ctx is cancelled mid-call, nothing is
+// mutated and ctx.Err() is returned.
 func EnrichKCLCompositions(
 	ctx context.Context,
 	repoPath string,
 	shapeFiles []shape.File,
 	parsedFiles []map[string]any,
 	pathRules discovery.PathRules,
+	honorEshuIgnore bool,
 	logger *slog.Logger,
 ) error {
-	return enrichKCLCompositionsWithOptions(ctx, repoPath, shapeFiles, parsedFiles, logger, defaultKCLEnrichOptions(pathRules))
+	return enrichKCLCompositionsWithOptions(
+		ctx,
+		repoPath,
+		shapeFiles,
+		parsedFiles,
+		logger,
+		defaultKCLEnrichOptions(pathRules, honorEshuIgnore),
+	)
 }
 
 func enrichKCLCompositionsWithOptions(
@@ -112,6 +124,9 @@ func enrichKCLCompositionsWithOptions(
 	}
 
 	realRepoRoot := canonicalRepoRoot(repoPath)
+	if opts.eshuIgnored == nil {
+		opts.eshuIgnored = discovery.NewEshuIgnoreMatcher(realRepoRoot, opts.honorEshuIgnore)
+	}
 	cache := make(map[string]*kclModuleCacheEntry)
 	var staged []stagedCompositionUpdate
 
@@ -394,6 +409,7 @@ func ensureKCLModuleScanned(
 		realRepoRoot,
 		entry.resolvedDir,
 		opts.pathRules,
+		opts.eshuIgnored,
 		opts.maxFiles,
 		opts.maxTotalBytes,
 		logger,

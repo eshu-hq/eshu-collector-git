@@ -81,7 +81,7 @@ func TestEnrichKCLCompositionsMidCallCancellationLeavesEarlierRowsUnmutated(t *t
 
 	ctx, cancel := context.WithCancel(context.Background())
 	scanCount := 0
-	opts := defaultKCLEnrichOptions(discovery.PathRules{})
+	opts := defaultKCLEnrichOptions(discovery.PathRules{}, false)
 	opts.onBeforeScan = func(string) {
 		scanCount++
 		if scanCount == 2 {
@@ -193,12 +193,31 @@ func TestLoadKCLModuleRejectsSymlinkEscapesAndOversizeMod(t *testing.T) {
 		if err != nil || !entry.valid {
 			t.Fatalf("loadKCLModuleHeader() = (%+v, %v), want valid", entry, err)
 		}
-		names, err := ensureKCLModuleScanned(context.Background(), root, entry, nil, defaultKCLEnrichOptions(discovery.PathRules{}))
+		names, err := ensureKCLModuleScanned(context.Background(), root, entry, nil, defaultKCLEnrichOptions(discovery.PathRules{}, false))
 		if err != nil {
 			t.Fatalf("unexpected err: %v", err)
 		}
 		if !slices.Equal(names, []string{"in-repo-name"}) {
 			t.Fatalf("names = %#v, want only [in-repo-name]", names)
+		}
+	})
+
+	t.Run("repo root symlinked as kcl/ fails closed", func(t *testing.T) {
+		t.Parallel()
+		repo := t.TempDir()
+		writeTestFile(t, repo, "kcl.mod", "[package]\nname = \"bucket\"\nversion = \"1.0.0\"\n")
+		writeTestFile(t, repo, "root.k", `_b = { "krm.kcl.dev/composition-resource-name" = "root-bucket" }`)
+		if err := os.Symlink(repo, filepath.Join(repo, "kcl")); err != nil {
+			t.Fatalf("symlink: %v", err)
+		}
+
+		cache := make(map[string]*kclModuleCacheEntry)
+		entry, err := loadKCLModuleHeader(context.Background(), canonicalRepoRoot(repo), filepath.Join(repo, "kcl"), cache)
+		if err != nil {
+			t.Fatalf("unexpected err: %v", err)
+		}
+		if entry.valid {
+			t.Fatalf("expected kcl -> repo root symlink to fail closed, got %+v", entry)
 		}
 	})
 
@@ -240,6 +259,7 @@ func TestScanKCLDirResourceNamesExcludesAllFixtureDirsAndEnforcesCaps(t *testing
 			canonicalRepoRoot(repo),
 			filepath.Join(repo, "kcl"),
 			rules,
+			nil,
 			maxKCLScanFiles,
 			maxKCLModuleTotalBytes,
 			nil,
@@ -266,6 +286,7 @@ func TestScanKCLDirResourceNamesExcludesAllFixtureDirsAndEnforcesCaps(t *testing
 			canonicalRepoRoot(repo),
 			filepath.Join(repo, "kcl"),
 			discovery.PathRules{},
+			nil,
 			2,
 			maxKCLModuleTotalBytes,
 			fileLogger,
@@ -287,6 +308,7 @@ func TestScanKCLDirResourceNamesExcludesAllFixtureDirsAndEnforcesCaps(t *testing
 			canonicalRepoRoot(repo),
 			filepath.Join(repo, "kcl"),
 			discovery.PathRules{},
+			nil,
 			maxKCLScanFiles,
 			80,
 			byteLogger,

@@ -306,7 +306,7 @@ func (s NativeRepositorySnapshotter) SnapshotRepository(
 	snapshot.SCIPArtifactDigests = s.runExactResolutionPasses(
 		ctx, repoPath, shapeFiles, parsedFiles, fullParserFiles,
 	)
-	if err := crossplane.EnrichKCLCompositions(ctx, repoPath, shapeFiles, parsedFiles, discovery.NewPathRules(discoveryOpts), s.Logger); err != nil {
+	if err := s.enrichCrossplaneKCL(ctx, repoPath, shapeFiles, parsedFiles, discoveryOpts); err != nil {
 		return RepositorySnapshot{}, fmt.Errorf("enrich crossplane KCL compositions for %q: %w", repoPath, err)
 	}
 
