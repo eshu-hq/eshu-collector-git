@@ -21,8 +21,9 @@ import (
 // excluded directories).
 //
 // Candidate YAML files are pre-filtered to bounded files referencing both
-// Composition and function-kcl so root kcl/ edits never re-emit unrelated
-// workflows, Helm values, or oversize YAML files.
+// Composition and KCL (matching eshu-parser's case-insensitive kcl/KCLInput
+// pipeline-step rule) so root kcl/ edits never re-emit unrelated workflows,
+// Helm values, or oversize YAML files.
 func WithDeltaKCLCompanions(
 	repoPath string,
 	deltaRelativePaths []string,
@@ -149,7 +150,7 @@ func looksLikeCrossplaneKCLComposition(filePath string) bool {
 	if !ok {
 		return false
 	}
-	return bytes.Contains(body, []byte("Composition")) && bytes.Contains(body, []byte("function-kcl"))
+	return bytes.Contains(body, []byte("Composition")) && bytes.Contains(bytes.ToLower(body), []byte("kcl"))
 }
 
 func isYAMLFilePath(filePath string) bool {

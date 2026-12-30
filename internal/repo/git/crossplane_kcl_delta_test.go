@@ -186,11 +186,11 @@ spec:
   pipeline:
     - step: render
       functionRef:
-        name: function-kcl
+        name: custom-renderer
       input:
         kind: KCLInput
         spec:
-          source: oci://registry.example.org/platform/kcl-nested-bucket:v1.0.0
+          source: oci://registry.example.org/platform/nested-bucket:v1.0.0
 `)
 	writeFile(t, dir, "modules/kcl/bucket/kcl/kcl.mod", "[package]\nname = \"nested-bucket\"\nversion = \"1.0.0\"\n")
 	writeFile(t, dir, "modules/kcl/bucket/kcl/main.k", `_n = { "krm.kcl.dev/composition-resource-name" = "nested-res" }`)
