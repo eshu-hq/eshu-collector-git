@@ -118,8 +118,10 @@ func Materialize(input Input) (content.Materialization, error) {
 // set on the record so the writer retracts any stale content_entities rows left
 // from a prior indexing run whenever the file's entity buckets are empty for a
 // reason unrelated to its actual content: the per-file entity-count cap fired
-// (fileEntityCapHit), or the parser itself skipped the parse via its byte cap
-// (file.ParseBounded).
+// (fileEntityCapHit), the parser itself skipped the parse via its byte cap
+// (file.ParseBounded), the path is ineligible for a GitHub Actions workflow
+// entity, or Crossplane excluded-path filtering dropped every entity in the
+// file (crossplaneFiltered && len(entities) == 0).
 func materializeFile(repoID string, file File) (content.Record, []content.EntityRecord, bool, error) {
 	path := strings.TrimSpace(file.Path)
 	if path == "" {
@@ -135,13 +137,13 @@ func materializeFile(repoID string, file File) (content.Record, []content.Entity
 		InstallNames: append([]string(nil), file.InstallNames...),
 	}
 
-	entities, fileEntityCapHit, err := materializeEntities(repoID, path, file)
+	entities, fileEntityCapHit, crossplaneFiltered, err := materializeEntities(repoID, path, file)
 	if err != nil {
 		return content.Record{}, nil, false, err
 	}
 	legacyWorkflowPathIneligible := strings.TrimSpace(file.ArtifactType) == githubActionsWorkflowArtifactType &&
 		!isDirectGitHubActionsWorkflowPath(path)
-	if fileEntityCapHit || file.ParseBounded || legacyWorkflowPathIneligible {
+	if fileEntityCapHit || file.ParseBounded || legacyWorkflowPathIneligible || (crossplaneFiltered && len(entities) == 0) {
 		record.PurgeEntities = true
 	}
 
@@ -167,21 +169,29 @@ func normalizeFileMetadata(file File) map[string]string {
 	return metadata
 }
 
-// materializeEntities returns entities and a fileEntityCapHit flag.
+// materializeEntities returns entities, a fileEntityCapHit flag, and a
+// crossplaneFiltered flag indicating that at least one CrossplaneXRD or
+// CrossplaneComposition entity was dropped by isExcludedCrossplanePath.
 // fileEntityCapHit is true when the per-file entity cap fired and entity
 // materialization was skipped entirely (returned slice is nil). Transitive
 // lockfile variable entries are always preserved; the lockfile variable cap
 // was removed because transitive entries feed the reducer's
 // PackageConsumptionDecision for supply-chain impact and security alerts.
-func materializeEntities(repoID string, path string, file File) ([]content.EntityRecord, bool, error) {
+func materializeEntities(repoID string, path string, file File) ([]content.EntityRecord, bool, bool, error) {
 	indexedItems := make([]indexedEntity, 0)
 	if workflow, ok := githubActionsWorkflowFileEntity(file); ok {
 		indexedItems = append(indexedItems, workflow)
 	}
+	crossplaneExcluded := isExcludedCrossplanePath(path)
+	crossplaneFiltered := false
 	for _, bucket := range contentEntityBuckets {
 		items := file.EntityBuckets[bucket.bucket]
 		for _, item := range items {
 			label := entityLabelForBucket(bucket.label, item)
+			if (label == "CrossplaneXRD" || label == "CrossplaneComposition") && crossplaneExcluded {
+				crossplaneFiltered = true
+				continue
+			}
 			indexedItems = append(indexedItems, indexedEntity{
 				label: label,
 				item:  item,
@@ -194,7 +204,7 @@ func materializeEntities(repoID string, path string, file File) ([]content.Entit
 	// files that contribute noise to BM25 indexing without symbol-level value.
 	// The content record (body, digest) is still written by the caller.
 	if len(indexedItems) > MaxFileEntityCount {
-		return nil, true, nil
+		return nil, true, crossplaneFiltered, nil
 	}
 
 	sort.SliceStable(indexedItems, func(i, j int) bool {
@@ -241,7 +251,7 @@ func materializeEntities(repoID string, path string, file File) ([]content.Entit
 		})
 	}
 
-	return entities, false, nil
+	return entities, false, crossplaneFiltered, nil
 }
 
 // githubActionsWorkflowFileEntity creates the content-only File entity that
