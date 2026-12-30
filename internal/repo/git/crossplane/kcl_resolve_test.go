@@ -29,57 +29,128 @@ func writeTestFile(t *testing.T, root, rel, content string) string {
 	return full
 }
 
-func TestEnrichKCLCompositionsCancelledContextFailsClosedWithoutMutation(t *testing.T) {
+func TestEnrichKCLCompositionsMidCallCancellationLeavesEarlierRowsUnmutated(t *testing.T) {
+	t.Parallel()
+
+	repo := t.TempDir()
+	comp1Path := writeTestFile(t, repo, "a/composition.yaml", "kind: Composition\n")
+	writeTestFile(t, repo, "a/kcl/kcl.mod", "[package]\nname = \"alpha\"\nversion = \"1.0.0\"\n")
+	writeTestFile(t, repo, "a/kcl/main.k", `_a = { "krm.kcl.dev/composition-resource-name" = "alpha-bucket" }`)
+
+	comp2Path := writeTestFile(t, repo, "b/composition.yaml", "kind: Composition\n")
+	writeTestFile(t, repo, "b/kcl/kcl.mod", "[package]\nname = \"beta\"\nversion = \"1.0.0\"\n")
+	writeTestFile(t, repo, "b/kcl/main.k", `_b = { "krm.kcl.dev/composition-resource-name" = "beta-bucket" }`)
+
+	row1 := map[string]any{
+		"name":           "alpha-v1",
+		"resource_count": 0,
+		"resource_names": "",
+		"kcl_sources":    []string{"oci://registry.example.org/org/kcl-alpha:v1.0.0"},
+	}
+	row2 := map[string]any{
+		"name":           "beta-v1",
+		"resource_count": 0,
+		"resource_names": "",
+		"kcl_sources":    []string{"oci://registry.example.org/org/kcl-beta:v1.0.0"},
+	}
+	parsedFiles := []map[string]any{
+		{"path": comp1Path, "crossplane_compositions": []map[string]any{row1}},
+		{"path": comp2Path, "crossplane_compositions": []map[string]any{row2}},
+	}
+	shapeFiles := []shape.File{
+		{
+			Path: "a/composition.yaml",
+			EntityBuckets: map[string][]shape.Entity{
+				"crossplane_compositions": {{
+					Name:     "alpha-v1",
+					Metadata: map[string]any{"resource_count": 0, "resource_names": ""},
+				}},
+			},
+		},
+		{
+			Path: "b/composition.yaml",
+			EntityBuckets: map[string][]shape.Entity{
+				"crossplane_compositions": {{
+					Name:     "beta-v1",
+					Metadata: map[string]any{"resource_count": 0, "resource_names": ""},
+				}},
+			},
+		},
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	scanCount := 0
+	opts := defaultKCLEnrichOptions()
+	opts.onBeforeScan = func(string) {
+		scanCount++
+		if scanCount == 2 {
+			// Cancel mid-call right after composition 1 resolved and as
+			// composition 2 enters its scan.
+			cancel()
+		}
+	}
+
+	err := enrichKCLCompositionsWithOptions(ctx, repo, shapeFiles, parsedFiles, nil, opts)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("enrichKCLCompositionsWithOptions error = %v, want context.Canceled", err)
+	}
+	if scanCount != 2 {
+		t.Fatalf("scanCount = %d, want 2 (must enter loop and resolve first module before cancelling)", scanCount)
+	}
+	for idx, row := range []map[string]any{row1, row2} {
+		if got := row["resource_count"]; got != 0 {
+			t.Errorf("row[%d] resource_count mutated to %#v after mid-call cancellation, want 0", idx, got)
+		}
+		if _, present := row["resource_source"]; present {
+			t.Errorf("row[%d] unexpectedly set resource_source after cancellation", idx)
+		}
+		meta := shapeFiles[idx].EntityBuckets["crossplane_compositions"][0].Metadata
+		if got := meta["resource_count"]; got != 0 {
+			t.Errorf("shapeFiles[%d] resource_count mutated to %#v after cancellation, want 0", idx, got)
+		}
+	}
+}
+
+func TestMismatchedPackageSkipsKCLFileScanAndEmitsNoCapWarning(t *testing.T) {
 	t.Parallel()
 
 	repo := t.TempDir()
 	compPath := writeTestFile(t, repo, "composition.yaml", "kind: Composition\n")
-	writeTestFile(t, repo, "kcl/kcl.mod", "[package]\nname = \"bucket\"\nversion = \"1.0.0\"\n")
-	writeTestFile(t, repo, "kcl/main.k", `_b = { "krm.kcl.dev/composition-resource-name" = "s3-bucket" }`)
+	writeTestFile(t, repo, "kcl/kcl.mod", "[package]\nname = \"unrelated\"\nversion = \"1.0.0\"\n")
+	writeTestFile(t, repo, "kcl/a.k", `_a = { "krm.kcl.dev/composition-resource-name" = "a" }`)
+	writeTestFile(t, repo, "kcl/b.k", `_b = { "krm.kcl.dev/composition-resource-name" = "b" }`)
 
 	row := map[string]any{
-		"name":           "bucket-v1",
+		"name":           "wanted-v1",
 		"resource_count": 0,
 		"resource_names": "",
-		"kcl_sources":    []string{"oci://registry.example.org/org/kcl-bucket:v1.0.0"},
+		"kcl_sources":    []string{"oci://registry.example.org/org/kcl-wanted:v1.0.0"},
 	}
 	parsedFiles := []map[string]any{{
 		"path":                    compPath,
 		"crossplane_compositions": []map[string]any{row},
 	}}
-	shapeFiles := []shape.File{{
-		Path: "composition.yaml",
-		EntityBuckets: map[string][]shape.Entity{
-			"crossplane_compositions": {{
-				Name: "bucket-v1",
-				Metadata: map[string]any{
-					"resource_count": 0,
-					"resource_names": "",
-				},
-			}},
-		},
-	}}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-
-	err := EnrichKCLCompositions(ctx, repo, shapeFiles, parsedFiles, nil)
-	if !errors.Is(err, context.Canceled) {
-		t.Fatalf("EnrichKCLCompositions(cancelled) error = %v, want context.Canceled", err)
+	var logBuf bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	scanned := false
+	opts := kclEnrichOptions{
+		maxFiles:      1,
+		maxTotalBytes: maxKCLModuleTotalBytes,
+		onBeforeScan:  func(string) { scanned = true },
 	}
-	if got := row["resource_count"]; got != 0 {
-		t.Errorf("cancelled row resource_count mutated to %#v, want 0", got)
+	if err := enrichKCLCompositionsWithOptions(context.Background(), repo, nil, parsedFiles, logger, opts); err != nil {
+		t.Fatalf("unexpected err: %v", err)
 	}
-	if _, present := row["resource_source"]; present {
-		t.Errorf("cancelled row unexpectedly set resource_source: %#v", row["resource_source"])
+	if scanned {
+		t.Fatal("mismatched kcl.mod package unexpectedly scanned .k files")
 	}
-	meta := shapeFiles[0].EntityBuckets["crossplane_compositions"][0].Metadata
-	if got := meta["resource_count"]; got != 0 {
-		t.Errorf("cancelled shape entity resource_count mutated to %#v, want 0", got)
+	if logBuf.Len() != 0 {
+		t.Fatalf("mismatched kcl.mod unexpectedly emitted warning log: %q", logBuf.String())
 	}
 }
 
-func TestLoadKCLModuleSummaryRejectsSymlinkEscapesAndOversizeMod(t *testing.T) {
+func TestLoadKCLModuleRejectsSymlinkEscapesAndOversizeMod(t *testing.T) {
 	t.Parallel()
 
 	t.Run("kcl.mod symlink outside repo fails closed", func(t *testing.T) {
@@ -93,13 +164,13 @@ func TestLoadKCLModuleSummaryRejectsSymlinkEscapesAndOversizeMod(t *testing.T) {
 			t.Fatalf("symlink: %v", err)
 		}
 
-		cache := make(map[string]kclModuleSummary)
-		summary, err := loadKCLModuleSummary(context.Background(), canonicalRepoRoot(repo), filepath.Join(repo, "kcl"), cache, nil)
+		cache := make(map[string]*kclModuleCacheEntry)
+		entry, err := loadKCLModuleHeader(context.Background(), canonicalRepoRoot(repo), filepath.Join(repo, "kcl"), cache)
 		if err != nil {
 			t.Fatalf("unexpected err: %v", err)
 		}
-		if summary.loaded {
-			t.Fatalf("expected symlinked kcl.mod escape to fail closed, got %+v", summary)
+		if entry.valid {
+			t.Fatalf("expected symlinked kcl.mod escape to fail closed, got %+v", entry)
 		}
 	})
 
@@ -115,13 +186,18 @@ func TestLoadKCLModuleSummaryRejectsSymlinkEscapesAndOversizeMod(t *testing.T) {
 			t.Fatalf("symlink: %v", err)
 		}
 
-		cache := make(map[string]kclModuleSummary)
-		summary, err := loadKCLModuleSummary(context.Background(), canonicalRepoRoot(repo), filepath.Join(repo, "kcl"), cache, nil)
+		cache := make(map[string]*kclModuleCacheEntry)
+		root := canonicalRepoRoot(repo)
+		entry, err := loadKCLModuleHeader(context.Background(), root, filepath.Join(repo, "kcl"), cache)
+		if err != nil || !entry.valid {
+			t.Fatalf("loadKCLModuleHeader() = (%+v, %v), want valid", entry, err)
+		}
+		names, err := ensureKCLModuleScanned(context.Background(), root, entry, nil, defaultKCLEnrichOptions())
 		if err != nil {
 			t.Fatalf("unexpected err: %v", err)
 		}
-		if !summary.loaded || !slices.Equal(summary.resourceNames, []string{"in-repo-name"}) {
-			t.Fatalf("summary = %+v, want only [in-repo-name]", summary)
+		if !slices.Equal(names, []string{"in-repo-name"}) {
+			t.Fatalf("names = %#v, want only [in-repo-name]", names)
 		}
 	})
 
@@ -132,13 +208,13 @@ func TestLoadKCLModuleSummaryRejectsSymlinkEscapesAndOversizeMod(t *testing.T) {
 		writeTestFile(t, repo, "kcl/kcl.mod", oversize)
 		writeTestFile(t, repo, "kcl/main.k", `_b = { "krm.kcl.dev/composition-resource-name" = "s3-bucket" }`)
 
-		cache := make(map[string]kclModuleSummary)
-		summary, err := loadKCLModuleSummary(context.Background(), canonicalRepoRoot(repo), filepath.Join(repo, "kcl"), cache, nil)
+		cache := make(map[string]*kclModuleCacheEntry)
+		entry, err := loadKCLModuleHeader(context.Background(), canonicalRepoRoot(repo), filepath.Join(repo, "kcl"), cache)
 		if err != nil {
 			t.Fatalf("unexpected err: %v", err)
 		}
-		if summary.loaded {
-			t.Fatalf("expected oversize kcl.mod to fail closed, got %+v", summary)
+		if entry.valid {
+			t.Fatalf("expected oversize kcl.mod to fail closed, got %+v", entry)
 		}
 	})
 }
@@ -154,7 +230,14 @@ func TestScanKCLDirResourceNamesExcludesAllFixtureDirsAndEnforcesCaps(t *testing
 			writeTestFile(t, repo, "kcl/"+excluded+"/skip.k", `_x = { "krm.kcl.dev/composition-resource-name" = "skip-`+excluded+`" }`)
 		}
 
-		names, err := scanKCLDirResourceNames(context.Background(), canonicalRepoRoot(repo), filepath.Join(repo, "kcl"), nil)
+		names, err := scanKCLDirResourceNamesWithCaps(
+			context.Background(),
+			canonicalRepoRoot(repo),
+			filepath.Join(repo, "kcl"),
+			maxKCLScanFiles,
+			maxKCLModuleTotalBytes,
+			nil,
+		)
 		if err != nil {
 			t.Fatalf("unexpected err: %v", err)
 		}
@@ -197,7 +280,7 @@ func TestScanKCLDirResourceNamesExcludesAllFixtureDirsAndEnforcesCaps(t *testing
 			canonicalRepoRoot(repo),
 			filepath.Join(repo, "kcl"),
 			maxKCLScanFiles,
-			80, // fits only a.k (~57 bytes), not b.k
+			80,
 			byteLogger,
 		)
 		if err != nil {

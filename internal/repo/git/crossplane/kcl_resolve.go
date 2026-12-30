@@ -5,18 +5,12 @@ package crossplane
 
 import (
 	"context"
-	"io"
-	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
-	"slices"
-	"sort"
 	"strings"
 
 	"github.com/eshu-hq/eshu-collector-git/internal/content/shape"
-	"github.com/eshu-hq/eshu-parser/shared"
-	esyaml "github.com/eshu-hq/eshu-parser/yaml"
 )
 
 const (
@@ -34,11 +28,37 @@ var excludedKCLDirSegments = map[string]struct{}{
 	"__fixtures__": {},
 }
 
-type kclModuleSummary struct {
-	loaded        bool
+type kclModuleCacheEntry struct {
+	headerLoaded  bool
+	valid         bool
+	resolvedDir   string
 	packageName   string
 	version       string
+	scanned       bool
 	resourceNames []string
+}
+
+type stagedCompositionUpdate struct {
+	row            map[string]any
+	shapeEntity    *shape.Entity
+	resourceNames  string
+	resourceCount  int
+	resourceSource string
+	versionDrift   bool
+	addedCount     int
+}
+
+type kclEnrichOptions struct {
+	maxFiles      int
+	maxTotalBytes int64
+	onBeforeScan  func(kclDir string)
+}
+
+func defaultKCLEnrichOptions() kclEnrichOptions {
+	return kclEnrichOptions{
+		maxFiles:      maxKCLScanFiles,
+		maxTotalBytes: maxKCLModuleTotalBytes,
+	}
 }
 
 // EnrichKCLCompositions resolves co-located in-repo kcl/ modules for
@@ -49,16 +69,28 @@ type kclModuleSummary struct {
 // resolves inside the repository root, declares a [package] name matching the
 // external artifact basename (exact or without a leading "kcl-" prefix), and
 // yields at least one static composition-resource-name from bounded non-test
-// *.k files. Both parsedFiles (file facts) and shapeFiles (content_entity
-// facts) are updated in lockstep before shape.Materialize runs. If ctx is
-// cancelled, resolution stops immediately without caching or mutating partial
-// results and returns ctx.Err().
+// *.k files (scanned lazily only after the package name matches). Updates are
+// staged and applied in lockstep to both parsedFiles (file facts) and
+// shapeFiles (content_entity facts) only after resolution completes without
+// error; if ctx is cancelled mid-call, nothing is mutated and ctx.Err() is
+// returned.
 func EnrichKCLCompositions(
 	ctx context.Context,
 	repoPath string,
 	shapeFiles []shape.File,
 	parsedFiles []map[string]any,
 	logger *slog.Logger,
+) error {
+	return enrichKCLCompositionsWithOptions(ctx, repoPath, shapeFiles, parsedFiles, logger, defaultKCLEnrichOptions())
+}
+
+func enrichKCLCompositionsWithOptions(
+	ctx context.Context,
+	repoPath string,
+	shapeFiles []shape.File,
+	parsedFiles []map[string]any,
+	logger *slog.Logger,
+	opts kclEnrichOptions,
 ) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -71,10 +103,8 @@ func EnrichKCLCompositions(
 	}
 
 	realRepoRoot := canonicalRepoRoot(repoPath)
-	cache := make(map[string]kclModuleSummary)
-	enrichedComps := 0
-	addedResources := 0
-	driftComps := 0
+	cache := make(map[string]*kclModuleCacheEntry)
+	var staged []stagedCompositionUpdate
 
 	for fileIdx, parsed := range parsedFiles {
 		if err := ctx.Err(); err != nil {
@@ -110,6 +140,7 @@ func EnrichKCLCompositions(
 				sources,
 				cache,
 				logger,
+				opts,
 			)
 			if err != nil {
 				return err
@@ -126,40 +157,62 @@ func EnrichKCLCompositions(
 			if hadExisting {
 				resourceSource = "inline_and_in_repo_kcl"
 			}
-			joined := strings.Join(merged, ",")
+			addedCount := max(len(merged)-len(existing), 0)
 
-			row["resource_names"] = joined
-			row["resource_count"] = len(merged)
-			row["resource_source"] = resourceSource
-			if versionDrift {
-				row["kcl_version_drift"] = true
-				driftComps++
-			}
-			enrichedComps++
-			if delta := len(merged) - len(existing); delta > 0 {
-				addedResources += delta
-			}
-
+			var targetEntity *shape.Entity
 			rowName, _ := row["name"].(string)
 			if rowIdx < len(shapeEntities) && shapeEntities[rowIdx].Name == strings.TrimSpace(rowName) {
-				if shapeEntities[rowIdx].Metadata == nil {
-					shapeEntities[rowIdx].Metadata = make(map[string]any)
-				}
-				shapeEntities[rowIdx].Metadata["resource_names"] = joined
-				shapeEntities[rowIdx].Metadata["resource_count"] = len(merged)
-				shapeEntities[rowIdx].Metadata["resource_source"] = resourceSource
-				if versionDrift {
-					shapeEntities[rowIdx].Metadata["kcl_version_drift"] = true
-				}
+				targetEntity = &shapeEntities[rowIdx]
+			}
+			staged = append(staged, stagedCompositionUpdate{
+				row:            row,
+				shapeEntity:    targetEntity,
+				resourceNames:  strings.Join(merged, ","),
+				resourceCount:  len(merged),
+				resourceSource: resourceSource,
+				versionDrift:   versionDrift,
+				addedCount:     addedCount,
+			})
+		}
+	}
+
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if len(staged) == 0 {
+		return nil
+	}
+
+	addedResources := 0
+	driftComps := 0
+	for _, upd := range staged {
+		upd.row["resource_names"] = upd.resourceNames
+		upd.row["resource_count"] = upd.resourceCount
+		upd.row["resource_source"] = upd.resourceSource
+		if upd.versionDrift {
+			upd.row["kcl_version_drift"] = true
+			driftComps++
+		}
+		addedResources += upd.addedCount
+
+		if upd.shapeEntity != nil {
+			if upd.shapeEntity.Metadata == nil {
+				upd.shapeEntity.Metadata = make(map[string]any)
+			}
+			upd.shapeEntity.Metadata["resource_names"] = upd.resourceNames
+			upd.shapeEntity.Metadata["resource_count"] = upd.resourceCount
+			upd.shapeEntity.Metadata["resource_source"] = upd.resourceSource
+			if upd.versionDrift {
+				upd.shapeEntity.Metadata["kcl_version_drift"] = true
 			}
 		}
 	}
 
-	if enrichedComps > 0 && logger != nil {
+	if logger != nil {
 		logger.InfoContext(
 			ctx,
 			"resolved co-located Crossplane KCL compositions",
-			slog.Int("enriched_composition_count", enrichedComps),
+			slog.Int("enriched_composition_count", len(staged)),
 			slog.Int("added_resource_count", addedResources),
 			slog.Int("version_drift_count", driftComps),
 		)
@@ -221,8 +274,9 @@ func resolveCompositionKCLResources(
 	realRepoRoot string,
 	candidateDirs []string,
 	kclSources []string,
-	cache map[string]kclModuleSummary,
+	cache map[string]*kclModuleCacheEntry,
 	logger *slog.Logger,
+	opts kclEnrichOptions,
 ) ([]string, bool, error) {
 	var collected []string
 	versionDrift := false
@@ -235,16 +289,20 @@ func resolveCompositionKCLResources(
 			continue
 		}
 		for _, dir := range candidateDirs {
-			summary, err := loadKCLModuleSummary(ctx, realRepoRoot, dir, cache, logger)
+			entry, err := loadKCLModuleHeader(ctx, realRepoRoot, dir, cache)
 			if err != nil {
 				return nil, false, err
 			}
-			if !summary.loaded || !KCLArtifactMatchesPackage(artifactName, summary.packageName) {
+			if !entry.valid || !KCLArtifactMatchesPackage(artifactName, entry.packageName) {
 				continue
 			}
-			if len(summary.resourceNames) > 0 {
-				collected = append(collected, summary.resourceNames...)
-				if HasKCLVersionDrift(artifactTag, summary.version) {
+			names, err := ensureKCLModuleScanned(ctx, realRepoRoot, entry, logger, opts)
+			if err != nil {
+				return nil, false, err
+			}
+			if len(names) > 0 {
+				collected = append(collected, names...)
+				if HasKCLVersionDrift(artifactTag, entry.version) {
 					versionDrift = true
 				}
 			}
@@ -257,214 +315,83 @@ func resolveCompositionKCLResources(
 	return mergeSortedUniqueNames(nil, collected), versionDrift, nil
 }
 
-func loadKCLModuleSummary(
+func loadKCLModuleHeader(
 	ctx context.Context,
 	realRepoRoot string,
 	kclDir string,
-	cache map[string]kclModuleSummary,
-	logger *slog.Logger,
-) (kclModuleSummary, error) {
+	cache map[string]*kclModuleCacheEntry,
+) (*kclModuleCacheEntry, error) {
 	if err := ctx.Err(); err != nil {
-		return kclModuleSummary{}, err
+		return nil, err
 	}
-	if cached, ok := cache[kclDir]; ok {
+	if cached, ok := cache[kclDir]; ok && cached.headerLoaded {
 		return cached, nil
 	}
 
+	entry := &kclModuleCacheEntry{headerLoaded: true}
 	resolvedDir, ok := resolvePathInsideRoot(realRepoRoot, kclDir)
 	if !ok {
-		cache[kclDir] = kclModuleSummary{}
-		return kclModuleSummary{}, nil
+		cache[kclDir] = entry
+		return entry, nil
 	}
 	dirInfo, err := os.Stat(resolvedDir)
 	if err != nil || !dirInfo.IsDir() {
-		cache[kclDir] = kclModuleSummary{}
-		return kclModuleSummary{}, nil
+		cache[kclDir] = entry
+		return entry, nil
 	}
 
 	modPath, ok := resolvePathInsideRoot(realRepoRoot, filepath.Join(resolvedDir, "kcl.mod"))
 	if !ok {
-		cache[kclDir] = kclModuleSummary{}
-		return kclModuleSummary{}, nil
+		cache[kclDir] = entry
+		return entry, nil
 	}
 	modBody, ok := readBoundedFile(modPath, maxKCLModBytes)
 	if !ok {
-		cache[kclDir] = kclModuleSummary{}
-		return kclModuleSummary{}, nil
+		cache[kclDir] = entry
+		return entry, nil
 	}
 	pkgName, pkgVersion := ParseKCLModPackage(string(modBody))
 	if pkgName == "" {
-		cache[kclDir] = kclModuleSummary{}
-		return kclModuleSummary{}, nil
+		cache[kclDir] = entry
+		return entry, nil
 	}
 
-	names, err := scanKCLDirResourceNames(ctx, realRepoRoot, resolvedDir, logger)
-	if err != nil {
-		return kclModuleSummary{}, err
-	}
-	summary := kclModuleSummary{
-		loaded:        true,
-		packageName:   pkgName,
-		version:       pkgVersion,
-		resourceNames: names,
-	}
-	cache[kclDir] = summary
-	return summary, nil
+	entry.valid = true
+	entry.resolvedDir = resolvedDir
+	entry.packageName = pkgName
+	entry.version = pkgVersion
+	cache[kclDir] = entry
+	return entry, nil
 }
 
-func scanKCLDirResourceNames(
+func ensureKCLModuleScanned(
 	ctx context.Context,
 	realRepoRoot string,
-	kclDir string,
+	entry *kclModuleCacheEntry,
 	logger *slog.Logger,
+	opts kclEnrichOptions,
 ) ([]string, error) {
-	return scanKCLDirResourceNamesWithCaps(
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if entry.scanned {
+		return entry.resourceNames, nil
+	}
+	if opts.onBeforeScan != nil {
+		opts.onBeforeScan(entry.resolvedDir)
+	}
+	names, err := scanKCLDirResourceNamesWithCaps(
 		ctx,
 		realRepoRoot,
-		kclDir,
-		maxKCLScanFiles,
-		maxKCLModuleTotalBytes,
+		entry.resolvedDir,
+		opts.maxFiles,
+		opts.maxTotalBytes,
 		logger,
 	)
-}
-
-func scanKCLDirResourceNamesWithCaps(
-	ctx context.Context,
-	realRepoRoot string,
-	kclDir string,
-	maxFiles int,
-	maxTotalBytes int64,
-	logger *slog.Logger,
-) ([]string, error) {
-	var collected []string
-	scannedFiles := 0
-	var scannedBytes int64
-	capHit := false
-
-	walkErr := filepath.WalkDir(kclDir, func(path string, d fs.DirEntry, err error) error {
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return ctxErr
-		}
-		if err != nil {
-			return nil
-		}
-		if d.Type()&os.ModeSymlink != 0 {
-			return nil
-		}
-		name := d.Name()
-		lowerName := strings.ToLower(name)
-		if d.IsDir() {
-			if path != kclDir {
-				if strings.HasPrefix(name, ".") {
-					return filepath.SkipDir
-				}
-				if _, excluded := excludedKCLDirSegments[lowerName]; excluded {
-					return filepath.SkipDir
-				}
-			}
-			return nil
-		}
-		if !strings.HasSuffix(lowerName, ".k") || strings.HasSuffix(lowerName, "_test.k") {
-			return nil
-		}
-		if scannedFiles >= maxFiles || scannedBytes >= maxTotalBytes {
-			capHit = true
-			return fs.SkipAll
-		}
-		scannedFiles++
-		resolvedFile, ok := resolvePathInsideRoot(realRepoRoot, path)
-		if !ok {
-			return nil
-		}
-		remaining := maxTotalBytes - scannedBytes
-		fileCap := min(shared.SourceReadCap(), remaining)
-		if fileCap <= 0 {
-			capHit = true
-			return fs.SkipAll
-		}
-		body, readOK := readBoundedFile(resolvedFile, fileCap)
-		if !readOK {
-			if info, statErr := os.Stat(resolvedFile); statErr == nil && info.Mode().IsRegular() && info.Size() > fileCap {
-				capHit = true
-			}
-			return nil
-		}
-		scannedBytes += int64(len(body))
-		collected = append(collected, esyaml.ExtractCrossplaneKCLResourceNames(string(body))...)
-		return nil
-	})
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		return nil, ctxErr
-	}
-	if walkErr != nil {
-		return nil, walkErr
-	}
-	if capHit && logger != nil {
-		logger.WarnContext(
-			ctx,
-			"Crossplane KCL module scan hit budget cap",
-			slog.Int("scanned_files", scannedFiles),
-			slog.Int64("scanned_bytes", scannedBytes),
-			slog.Int("max_files", maxFiles),
-			slog.Int64("max_bytes", maxTotalBytes),
-		)
-	}
-	if len(collected) == 0 {
-		return nil, nil
-	}
-	return mergeSortedUniqueNames(nil, collected), nil
-}
-
-func resolvePathInsideRoot(realRepoRoot, targetPath string) (string, bool) {
-	resolved, err := filepath.EvalSymlinks(filepath.Clean(targetPath))
 	if err != nil {
-		return "", false
+		return nil, err
 	}
-	rel, err := filepath.Rel(realRepoRoot, resolved)
-	if err != nil {
-		return "", false
-	}
-	if rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", false
-	}
-	return resolved, true
-}
-
-func readBoundedFile(path string, maxBytes int64) ([]byte, bool) {
-	f, err := os.Open(filepath.Clean(path)) // #nosec G304 -- caller verified path resolves inside realRepoRoot
-	if err != nil {
-		return nil, false
-	}
-	defer func() { _ = f.Close() }()
-	info, err := f.Stat()
-	if err != nil || !info.Mode().IsRegular() || info.Size() > maxBytes {
-		return nil, false
-	}
-	data, err := io.ReadAll(io.LimitReader(f, maxBytes+1))
-	if err != nil || int64(len(data)) > maxBytes {
-		return nil, false
-	}
-	return data, true
-}
-
-func splitCommaResourceNames(joined string) []string {
-	if strings.TrimSpace(joined) == "" {
-		return nil
-	}
-	parts := strings.Split(joined, ",")
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		if trimmed := strings.TrimSpace(p); trimmed != "" {
-			out = append(out, trimmed)
-		}
-	}
-	return out
-}
-
-func mergeSortedUniqueNames(existing, added []string) []string {
-	combined := make([]string, 0, len(existing)+len(added))
-	combined = append(combined, existing...)
-	combined = append(combined, added...)
-	sort.Strings(combined)
-	return slices.Compact(combined)
+	entry.scanned = true
+	entry.resourceNames = names
+	return names, nil
 }

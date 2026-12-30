@@ -5,133 +5,30 @@ package crossplane
 
 import (
 	"net/url"
-	"strconv"
 	"strings"
+
+	"github.com/pelletier/go-toml/v2"
 )
 
+type kclModDocument struct {
+	Package struct {
+		Name    string `toml:"name"`
+		Version string `toml:"version"`
+	} `toml:"package"`
+}
+
 // ParseKCLModPackage extracts [package] name and version from a kcl.mod TOML
-// manifest without introducing an external TOML dependency. Multiline
-// triple-quoted strings are skipped so embedded lines cannot spoof section
-// headers, and duplicate name/version keys fail closed.
+// manifest. Malformed TOML, duplicate keys, array-of-tables headers, and
+// non-string fields fail closed to empty values.
 func ParseKCLModPackage(content string) (name, version string) {
-	inPackage := false
-	multilineDelim := ""
-	seenName := false
-	seenVersion := false
-	for _, rawLine := range strings.Split(content, "\n") {
-		if multilineDelim != "" {
-			if strings.Contains(rawLine, multilineDelim) {
-				multilineDelim = ""
-			}
-			continue
-		}
-		line := strings.TrimSpace(stripTOMLInlineComment(rawLine))
-		if line == "" {
-			continue
-		}
-		if delim := unclosedTOMLMultilineDelim(line); delim != "" {
-			multilineDelim = delim
-			continue
-		}
-		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
-			section := strings.TrimSpace(line[1 : len(line)-1])
-			inPackage = section == "package"
-			continue
-		}
-		if !inPackage {
-			continue
-		}
-		key, val, ok := strings.Cut(line, "=")
-		if !ok {
-			continue
-		}
-		key = strings.TrimSpace(key)
-		parsed, ok := parseTOMLStringValue(strings.TrimSpace(val))
-		if !ok {
-			continue
-		}
-		switch key {
-		case "name":
-			if seenName {
-				return "", ""
-			}
-			seenName = true
-			name = strings.TrimSpace(parsed)
-		case "version":
-			if seenVersion {
-				return "", ""
-			}
-			seenVersion = true
-			version = strings.TrimSpace(parsed)
-		}
+	if strings.TrimSpace(content) == "" {
+		return "", ""
 	}
-	return name, version
-}
-
-func unclosedTOMLMultilineDelim(line string) string {
-	for _, delim := range []string{`"""`, `'''`} {
-		if strings.Count(line, delim)%2 == 1 {
-			return delim
-		}
+	var doc kclModDocument
+	if err := toml.Unmarshal([]byte(content), &doc); err != nil {
+		return "", ""
 	}
-	return ""
-}
-
-func stripTOMLInlineComment(line string) string {
-	inSingle := false
-	inDouble := false
-	escaped := false
-	for i := 0; i < len(line); i++ {
-		c := line[i]
-		if escaped {
-			escaped = false
-			continue
-		}
-		if inDouble && c == '\\' {
-			escaped = true
-			continue
-		}
-		switch c {
-		case '\'':
-			if !inDouble {
-				inSingle = !inSingle
-			}
-		case '"':
-			if !inSingle {
-				inDouble = !inDouble
-			}
-		case '#':
-			if !inSingle && !inDouble {
-				return line[:i]
-			}
-		}
-	}
-	return line
-}
-
-func parseTOMLStringValue(raw string) (string, bool) {
-	if len(raw) < 2 {
-		return "", false
-	}
-	switch raw[0] {
-	case '"':
-		unq, err := strconv.Unquote(raw)
-		if err != nil {
-			return "", false
-		}
-		return unq, true
-	case '\'':
-		if raw[len(raw)-1] != '\'' {
-			return "", false
-		}
-		inner := raw[1 : len(raw)-1]
-		if strings.ContainsRune(inner, '\'') {
-			return "", false
-		}
-		return inner, true
-	default:
-		return "", false
-	}
+	return strings.TrimSpace(doc.Package.Name), strings.TrimSpace(doc.Package.Version)
 }
 
 // ParseExternalKCLArtifact extracts the artifact basename and optional version

@@ -50,21 +50,20 @@ version = "9.9.9"
 		}
 	})
 
-	t.Run("multiline string cannot spoof [package] and duplicate keys fail closed", func(t *testing.T) {
+	t.Run("escaped triple quotes, cross-quoted delimiters, and duplicate keys", func(t *testing.T) {
 		t.Parallel()
 
-		spoof := `[notes]
-desc = """
-[package]
-name = "spoofed"
-version = "9.9.9"
-"""
-`
+		spoof := "[notes]\ndesc = \"\"\"\nescaped \\\"\\\"\\\"\n[package]\nname = \"spoofed\"\nversion = \"9.9.9\"\n\"\"\"\n"
 		if name, ver := ParseKCLModPackage(spoof); name != "" || ver != "" {
-			t.Fatalf("multiline spoof returned (%q, %q), want empty", name, ver)
+			t.Fatalf("escaped triple-quote spoof returned (%q, %q), want empty", name, ver)
 		}
 
-		dup := "[package]\nname = \"a\"\nname = \"b\"\nversion = \"1.0.0\"\n"
+		crossQuoted := "[notes]\ndescription = \"avoid ''' inside double quotes\"\n\n[package]\nname = \"real-mod\"\nversion = \"0.2.0\"\n"
+		if name, ver := ParseKCLModPackage(crossQuoted); name != "real-mod" || ver != "0.2.0" {
+			t.Fatalf("cross-quoted delimiter returned (%q, %q), want (real-mod, 0.2.0)", name, ver)
+		}
+
+		dup := "[package]\nname = \"a\"\nname = \"\"\"b\"\"\"\nversion = \"1.0.0\"\n"
 		if name, ver := ParseKCLModPackage(dup); name != "" || ver != "" {
 			t.Fatalf("duplicate name returned (%q, %q), want empty", name, ver)
 		}

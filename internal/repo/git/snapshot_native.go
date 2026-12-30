@@ -116,6 +116,9 @@ func (s NativeRepositorySnapshotter) SnapshotRepository(
 	deltaChangedRelativePaths := relativePathsForSnapshotTargets(repoPath, repository.FileTargets)
 	deltaDeletedRelativePaths := normalizeSnapshotRelativePaths(repository.DeletedRelativePaths)
 	deltaRelativePaths := sortUniquePathStrings(append(deltaChangedRelativePaths, deltaDeletedRelativePaths...))
+	if repository.Delta {
+		fileSet.Files, deltaRelativePaths = crossplane.WithDeltaKCLCompanions(repoPath, deltaRelativePaths, fileSet.Files, fullFileSet.Files)
+	}
 	var workflowImageFileMetas []model.ContentFileMeta
 	if repository.Delta {
 		var readFailures int
