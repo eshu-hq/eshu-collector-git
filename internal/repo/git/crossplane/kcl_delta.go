@@ -4,6 +4,7 @@
 package crossplane
 
 import (
+	"bytes"
 	"path"
 	"path/filepath"
 	"slices"
@@ -11,18 +12,17 @@ import (
 	"strings"
 
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/discovery"
+	"github.com/eshu-hq/eshu-parser/shared"
 )
 
 // WithDeltaKCLCompanions expands a delta snapshot's file set and delta
-// relative-path list whenever any changed or deleted delta path touches a
-// co-located kcl/ module input (kcl.mod or *.k).
+// relative-path list whenever any changed or deleted delta path touches an
+// indexable co-located kcl/ module input (kcl.mod or non-test *.k outside
+// excluded directories).
 //
-// Because .k and kcl.mod files are not parsed by eshu-parser, a delta commit
-// that edits or deletes only kcl/ files would otherwise leave the companion
-// CrossplaneComposition facts stale. When root kcl/... changes, all YAML files
-// in fullFiles are included as candidates (repo-root kcl/ is the fallback for
-// compositions anywhere in the repository); when <dir>/kcl/... changes, YAML
-// files directly under <dir> are included.
+// Candidate YAML files are pre-filtered to bounded files referencing both
+// Composition and function-kcl so root kcl/ edits never re-emit unrelated
+// workflows, Helm values, or oversize YAML files.
 func WithDeltaKCLCompanions(
 	repoPath string,
 	deltaRelativePaths []string,
@@ -69,6 +69,9 @@ func WithDeltaKCLCompanions(
 				continue
 			}
 		}
+		if !looksLikeCrossplaneKCLComposition(candidate.Path) {
+			continue
+		}
 		if _, exists := existingFilePaths[candidate.Path]; !exists {
 			existingFilePaths[candidate.Path] = struct{}{}
 			addedFiles = append(addedFiles, candidate)
@@ -105,13 +108,16 @@ func touchedKCLParentDirs(deltaRelativePaths []string) (rootTouched bool, parent
 			continue
 		}
 		base := strings.ToLower(path.Base(normalized))
-		if base != "kcl.mod" && !strings.HasSuffix(base, ".k") {
+		if base != "kcl.mod" && (!strings.HasSuffix(base, ".k") || strings.HasSuffix(base, "_test.k")) {
 			continue
 		}
 		segments := strings.Split(normalized, "/")
 		for i := 0; i < len(segments)-1; i++ {
 			if segments[i] != "kcl" {
 				continue
+			}
+			if hasExcludedKCLSubdir(segments[i+1 : len(segments)-1]) {
+				break
 			}
 			if i == 0 {
 				rootTouched = true
@@ -125,6 +131,26 @@ func touchedKCLParentDirs(deltaRelativePaths []string) (rootTouched bool, parent
 		}
 	}
 	return rootTouched, parentDirs
+}
+
+func hasExcludedKCLSubdir(subSegments []string) bool {
+	for _, seg := range subSegments {
+		if strings.HasPrefix(seg, ".") {
+			return true
+		}
+		if _, excluded := excludedKCLDirSegments[strings.ToLower(seg)]; excluded {
+			return true
+		}
+	}
+	return false
+}
+
+func looksLikeCrossplaneKCLComposition(filePath string) bool {
+	body, ok := readBoundedFile(filePath, shared.SourceReadCap())
+	if !ok {
+		return false
+	}
+	return bytes.Contains(body, []byte("Composition")) && bytes.Contains(body, []byte("function-kcl"))
 }
 
 func isYAMLFilePath(filePath string) bool {

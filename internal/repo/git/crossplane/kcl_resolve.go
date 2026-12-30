@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/eshu-hq/eshu-collector-git/internal/content/shape"
+	"github.com/eshu-hq/eshu-collector-git/internal/repo/discovery"
 )
 
 const (
@@ -26,6 +27,11 @@ var excludedKCLDirSegments = map[string]struct{}{
 	"examples":     {},
 	"example":      {},
 	"__fixtures__": {},
+	"vendor":       {},
+	"node_modules": {},
+	"build":        {},
+	"dist":         {},
+	"target":       {},
 }
 
 type kclModuleCacheEntry struct {
@@ -49,13 +55,15 @@ type stagedCompositionUpdate struct {
 }
 
 type kclEnrichOptions struct {
+	pathRules     discovery.PathRules
 	maxFiles      int
 	maxTotalBytes int64
 	onBeforeScan  func(kclDir string)
 }
 
-func defaultKCLEnrichOptions() kclEnrichOptions {
+func defaultKCLEnrichOptions(pathRules discovery.PathRules) kclEnrichOptions {
 	return kclEnrichOptions{
+		pathRules:     pathRules,
 		maxFiles:      maxKCLScanFiles,
 		maxTotalBytes: maxKCLModuleTotalBytes,
 	}
@@ -79,9 +87,10 @@ func EnrichKCLCompositions(
 	repoPath string,
 	shapeFiles []shape.File,
 	parsedFiles []map[string]any,
+	pathRules discovery.PathRules,
 	logger *slog.Logger,
 ) error {
-	return enrichKCLCompositionsWithOptions(ctx, repoPath, shapeFiles, parsedFiles, logger, defaultKCLEnrichOptions())
+	return enrichKCLCompositionsWithOptions(ctx, repoPath, shapeFiles, parsedFiles, logger, defaultKCLEnrichOptions(pathRules))
 }
 
 func enrichKCLCompositionsWithOptions(
@@ -384,6 +393,7 @@ func ensureKCLModuleScanned(
 		ctx,
 		realRepoRoot,
 		entry.resolvedDir,
+		opts.pathRules,
 		opts.maxFiles,
 		opts.maxTotalBytes,
 		logger,

@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/eshu-hq/eshu-collector-git/internal/repo/discovery"
 	"github.com/eshu-hq/eshu-parser/shared"
 	esyaml "github.com/eshu-hq/eshu-parser/yaml"
 )
@@ -22,6 +23,7 @@ func scanKCLDirResourceNamesWithCaps(
 	ctx context.Context,
 	realRepoRoot string,
 	kclDir string,
+	pathRules discovery.PathRules,
 	maxFiles int,
 	maxTotalBytes int64,
 	logger *slog.Logger,
@@ -38,9 +40,6 @@ func scanKCLDirResourceNamesWithCaps(
 		if err != nil {
 			return nil
 		}
-		if d.Type()&os.ModeSymlink != 0 {
-			return nil
-		}
 		name := d.Name()
 		lowerName := strings.ToLower(name)
 		if d.IsDir() {
@@ -54,7 +53,18 @@ func scanKCLDirResourceNamesWithCaps(
 			}
 			return nil
 		}
+		// Skip symlinks, FIFOs, sockets, and devices without opening them.
+		if !d.Type().IsRegular() {
+			return nil
+		}
 		if !strings.HasSuffix(lowerName, ".k") || strings.HasSuffix(lowerName, "_test.k") {
+			return nil
+		}
+		resolvedFile, relPath, ok := resolvePathInsideRootWithRel(realRepoRoot, path)
+		if !ok {
+			return nil
+		}
+		if pathRules.ExcludesFile(relPath) {
 			return nil
 		}
 		if scannedFiles >= maxFiles || scannedBytes >= maxTotalBytes {
@@ -62,10 +72,6 @@ func scanKCLDirResourceNamesWithCaps(
 			return fs.SkipAll
 		}
 		scannedFiles++
-		resolvedFile, ok := resolvePathInsideRoot(realRepoRoot, path)
-		if !ok {
-			return nil
-		}
 		remaining := maxTotalBytes - scannedBytes
 		fileCap := min(shared.SourceReadCap(), remaining)
 		if fileCap <= 0 {
@@ -106,22 +112,35 @@ func scanKCLDirResourceNamesWithCaps(
 }
 
 func resolvePathInsideRoot(realRepoRoot, targetPath string) (string, bool) {
+	resolved, _, ok := resolvePathInsideRootWithRel(realRepoRoot, targetPath)
+	return resolved, ok
+}
+
+func resolvePathInsideRootWithRel(realRepoRoot, targetPath string) (resolved, relSlash string, ok bool) {
 	resolved, err := filepath.EvalSymlinks(filepath.Clean(targetPath))
 	if err != nil {
-		return "", false
+		return "", "", false
 	}
 	rel, err := filepath.Rel(realRepoRoot, resolved)
 	if err != nil {
-		return "", false
+		return "", "", false
 	}
 	if rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", false
+		return "", "", false
 	}
-	return resolved, true
+	return resolved, filepath.ToSlash(rel), true
 }
 
+// readBoundedFile checks os.Stat before opening so a FIFO or other non-regular
+// filesystem entry can never block os.Open, then re-checks f.Stat on the open
+// descriptor and reads at most maxBytes bytes.
 func readBoundedFile(path string, maxBytes int64) ([]byte, bool) {
-	f, err := os.Open(filepath.Clean(path)) // #nosec G304 -- caller verified path resolves inside realRepoRoot
+	clean := filepath.Clean(path)
+	preInfo, err := os.Stat(clean)
+	if err != nil || !preInfo.Mode().IsRegular() || preInfo.Size() > maxBytes {
+		return nil, false
+	}
+	f, err := os.Open(clean) // #nosec G304 -- caller verified path resolves inside realRepoRoot and preInfo confirmed regular file
 	if err != nil {
 		return nil, false
 	}

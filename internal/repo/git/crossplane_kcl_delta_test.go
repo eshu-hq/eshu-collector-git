@@ -35,6 +35,8 @@ spec:
 `)
 	writeFile(t, dir, "kcl/kcl.mod", "[package]\nname = \"delta-bucket\"\nversion = \"1.0.0\"\n")
 	writeFile(t, dir, "kcl/main.k", `_b = { "krm.kcl.dev/composition-resource-name" = "s3-bucket" }`)
+	writeFile(t, dir, "values.yaml", "replicaCount: 2\n")
+	writeFile(t, dir, "kcl/main_test.k", `_t = { "krm.kcl.dev/composition-resource-name" = "ignored-test" }`)
 	runGitCmd(t, dir, "add", "-A")
 	runGitCmd(t, dir, "commit", "-m", "initial")
 	baseHead := runGitCmd(t, dir, "rev-parse", "HEAD")
@@ -83,7 +85,28 @@ _p = { "krm.kcl.dev/composition-resource-name" = "bucket-policy" }
 	if !slices.Contains(deltaEdit.DeltaRelativePaths, "composition.yaml") {
 		t.Fatalf("deltaEdit.DeltaRelativePaths = %#v, want composition.yaml included", deltaEdit.DeltaRelativePaths)
 	}
+	if slices.Contains(deltaEdit.DeltaRelativePaths, "values.yaml") {
+		t.Fatalf("deltaEdit.DeltaRelativePaths unexpectedly expanded unrelated values.yaml: %#v", deltaEdit.DeltaRelativePaths)
+	}
 	assertSnapshotCompositionKCLState(t, deltaEdit, 2, "bucket-policy,s3-bucket", "in_repo_kcl")
+
+	// A delta touching only kcl/main_test.k must NOT expand composition.yaml.
+	deltaTestOnly, err := snapshotter.SnapshotRepository(context.Background(), SelectedRepository{
+		RepoPath:               dir,
+		RemoteURL:              "https://github.com/acme/delta-kcl.git",
+		DisplayName:            "delta-kcl",
+		GitRefs:                refs,
+		SourceCommitSHA:        editHead,
+		Delta:                  true,
+		DeltaBaselineCommitSHA: baseHead,
+		FileTargets:            []string{filepath.Join(dir, "kcl", "main_test.k")},
+	})
+	if err != nil {
+		t.Fatalf("deltaTestOnly SnapshotRepository: %v", err)
+	}
+	if slices.Contains(deltaTestOnly.DeltaRelativePaths, "composition.yaml") {
+		t.Fatalf("kcl/main_test.k delta unexpectedly expanded composition.yaml: %#v", deltaTestOnly.DeltaRelativePaths)
+	}
 
 	// Full snapshot with the same head must yield a different freshness hint
 	// from fullBefore even though composition.yaml bytes never changed.

@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/eshu-hq/eshu-collector-git/internal/content/shape"
+	"github.com/eshu-hq/eshu-collector-git/internal/repo/discovery"
 )
 
 func writeTestFile(t *testing.T, root, rel, content string) string {
@@ -80,7 +81,7 @@ func TestEnrichKCLCompositionsMidCallCancellationLeavesEarlierRowsUnmutated(t *t
 
 	ctx, cancel := context.WithCancel(context.Background())
 	scanCount := 0
-	opts := defaultKCLEnrichOptions()
+	opts := defaultKCLEnrichOptions(discovery.PathRules{})
 	opts.onBeforeScan = func(string) {
 		scanCount++
 		if scanCount == 2 {
@@ -192,7 +193,7 @@ func TestLoadKCLModuleRejectsSymlinkEscapesAndOversizeMod(t *testing.T) {
 		if err != nil || !entry.valid {
 			t.Fatalf("loadKCLModuleHeader() = (%+v, %v), want valid", entry, err)
 		}
-		names, err := ensureKCLModuleScanned(context.Background(), root, entry, nil, defaultKCLEnrichOptions())
+		names, err := ensureKCLModuleScanned(context.Background(), root, entry, nil, defaultKCLEnrichOptions(discovery.PathRules{}))
 		if err != nil {
 			t.Fatalf("unexpected err: %v", err)
 		}
@@ -222,18 +223,23 @@ func TestLoadKCLModuleRejectsSymlinkEscapesAndOversizeMod(t *testing.T) {
 func TestScanKCLDirResourceNamesExcludesAllFixtureDirsAndEnforcesCaps(t *testing.T) {
 	t.Parallel()
 
-	t.Run("all excluded dirs and dot-dirs are skipped", func(t *testing.T) {
+	t.Run("all excluded dirs, vendor/build dirs, dot-dirs, and PathRules globs are skipped", func(t *testing.T) {
 		t.Parallel()
 		repo := t.TempDir()
 		writeTestFile(t, repo, "kcl/main.k", `_ok = { "krm.kcl.dev/composition-resource-name" = "kept-resource" }`)
-		for _, excluded := range []string{"testdata", "tests", "test", "examples", "example", "__fixtures__", ".hidden"} {
+		writeTestFile(t, repo, "kcl/generated/skip_glob.k", `_g = { "krm.kcl.dev/composition-resource-name" = "skip-glob" }`)
+		for _, excluded := range []string{"testdata", "tests", "test", "examples", "example", "__fixtures__", "vendor", "node_modules", "build", "dist", "target", ".hidden"} {
 			writeTestFile(t, repo, "kcl/"+excluded+"/skip.k", `_x = { "krm.kcl.dev/composition-resource-name" = "skip-`+excluded+`" }`)
 		}
 
+		rules := discovery.NewPathRules(discovery.Options{
+			IgnoredPathGlobs: []discovery.PathGlobRule{{Pattern: "kcl/generated/**", Reason: "generated"}},
+		})
 		names, err := scanKCLDirResourceNamesWithCaps(
 			context.Background(),
 			canonicalRepoRoot(repo),
 			filepath.Join(repo, "kcl"),
+			rules,
 			maxKCLScanFiles,
 			maxKCLModuleTotalBytes,
 			nil,
@@ -259,6 +265,7 @@ func TestScanKCLDirResourceNamesExcludesAllFixtureDirsAndEnforcesCaps(t *testing
 			context.Background(),
 			canonicalRepoRoot(repo),
 			filepath.Join(repo, "kcl"),
+			discovery.PathRules{},
 			2,
 			maxKCLModuleTotalBytes,
 			fileLogger,
@@ -279,6 +286,7 @@ func TestScanKCLDirResourceNamesExcludesAllFixtureDirsAndEnforcesCaps(t *testing
 			context.Background(),
 			canonicalRepoRoot(repo),
 			filepath.Join(repo, "kcl"),
+			discovery.PathRules{},
 			maxKCLScanFiles,
 			80,
 			byteLogger,
