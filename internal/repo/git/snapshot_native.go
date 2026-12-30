@@ -19,6 +19,7 @@ import (
 	"github.com/eshu-hq/eshu-collector-git/internal/content/shape"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/discovery"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/codeowners"
+	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/crossplane"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/docs"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/model"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/submodule"
@@ -302,6 +303,9 @@ func (s NativeRepositorySnapshotter) SnapshotRepository(
 	snapshot.SCIPArtifactDigests = s.runExactResolutionPasses(
 		ctx, repoPath, shapeFiles, parsedFiles, fullParserFiles,
 	)
+	if err := crossplane.EnrichKCLCompositions(ctx, repoPath, shapeFiles, parsedFiles, s.Logger); err != nil {
+		return RepositorySnapshot{}, fmt.Errorf("enrich crossplane KCL compositions for %q: %w", repoPath, err)
+	}
 
 	if len(deriveEligiblePreScanFiles) > 0 {
 		// Derive-from-parse only covers files the parse stage actually parsed;
