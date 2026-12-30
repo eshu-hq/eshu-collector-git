@@ -69,6 +69,21 @@ func filterRepoFilesByEshuIgnore(repoRoot string, files []FileWithSize) (kept []
 	return kept, skipped
 }
 
+// NewEshuIgnoreMatcher returns a repo-scoped predicate reporting whether a
+// file path inside repoRoot is excluded by repo-local .eshuignore rules.
+// When enabled is false or repoRoot is empty, the returned matcher always
+// returns false. Callers must use the returned predicate from one goroutine.
+func NewEshuIgnoreMatcher(repoRoot string, enabled bool) func(filePath string) bool {
+	root := strings.TrimSpace(repoRoot)
+	if !enabled || root == "" {
+		return func(string) bool { return false }
+	}
+	cache := make(map[string]*gitignoreSpec)
+	return func(filePath string) bool {
+		return isIgnoredByRepoIgnoreFile(root, filePath, ".eshuignore", cache)
+	}
+}
+
 // isTrackedRepoFile reports whether filePath's repo-relative, slash-separated
 // path is a member of tracked. A nil/empty tracked set always reports false,
 // matching the pre- behavior of not knowing which files git tracks.

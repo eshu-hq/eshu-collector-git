@@ -14,8 +14,10 @@ import (
 
 	"go.opentelemetry.io/otel/metric"
 
+	"github.com/eshu-hq/eshu-collector-git/internal/content/shape"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/discovery"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/codeowners"
+	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/crossplane"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/docs"
 	"github.com/eshu-hq/eshu-collector-git/internal/repo/git/submodule"
 	"github.com/eshu-hq/eshu-collector-git/internal/telemetry"
@@ -456,4 +458,26 @@ func (a symlinkAdmission) symlinkResolvesToAdmittedTarget(path string, linkCateg
 		return false
 	}
 	return a.category(resolved) == linkCategory
+}
+
+func (s NativeRepositorySnapshotter) enrichCrossplaneKCL(
+	ctx context.Context,
+	repoPath string,
+	shapeFiles []shape.File,
+	parsedFiles []map[string]any,
+	opts discovery.Options,
+) error {
+	mergedOpts, err := discoveryOptionsWithRepoDiscoveryConfig(repoPath, opts)
+	if err != nil {
+		return err
+	}
+	return crossplane.EnrichKCLCompositions(
+		ctx,
+		repoPath,
+		shapeFiles,
+		parsedFiles,
+		discovery.NewPathRules(mergedOpts),
+		mergedOpts.HonorEshuIgnore,
+		s.Logger,
+	)
 }

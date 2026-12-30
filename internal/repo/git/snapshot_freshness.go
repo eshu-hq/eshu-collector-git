@@ -138,6 +138,13 @@ func snapshotFreshnessHintForVersion(snapshot RepositorySnapshot, contentVersion
 	writeFreshnessHashf(h, "entities=%d\n", len(snapshot.ContentEntities))
 	for _, e := range snapshot.ContentEntities {
 		writeFreshnessHashf(h, "entity:%s:%s:%d\n", e.RelativePath, e.EntityType, e.StartLine)
+		if e.EntityType == "CrossplaneComposition" {
+			if src, _ := e.Metadata["resource_source"].(string); src != "" {
+				names, _ := e.Metadata["resource_names"].(string)
+				drift, _ := e.Metadata["kcl_version_drift"].(bool)
+				writeFreshnessHashf(h, "kcl:%s:%s:%t\n", src, names, drift)
+			}
+		}
 	}
 
 	// Value-flow taint evidence (opt-in via ESHU_EMIT_DATAFLOW). Folded in only

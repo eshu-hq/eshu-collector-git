@@ -148,3 +148,90 @@ func TestStreamFactsEmitsPipelineCrossplaneCompositionResources(t *testing.T) {
 		t.Fatalf("file fact parsed_file_data.crossplane_compositions rows = %d, want 1", len(fileRows))
 	}
 }
+
+func TestStreamFactsMultiCompositionYAMLLockstepMutation(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	runGitCmd(t, dir, "init", "-b", "main")
+	writeFile(t, dir, "compositions.yaml", `apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: first-unmatched
+spec:
+  mode: Pipeline
+  pipeline:
+    - step: render
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: oci://registry.example.org/platform/kcl-other:v1.0.0
+---
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: second-matched
+spec:
+  mode: Pipeline
+  pipeline:
+    - step: render
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: oci://registry.example.org/platform/kcl-multi:v1.0.0
+`)
+	writeFile(t, dir, "kcl/kcl.mod", "[package]\nname = \"multi\"\nversion = \"1.0.0\"\n")
+	writeFile(t, dir, "kcl/main.k", `_m = { "krm.kcl.dev/composition-resource-name" = "multi-res" }`)
+
+	emitted, _, _ := runCrossplaneSnapshotAndStream(t, dir, nil)
+	entitiesByName := make(map[string]map[string]any)
+	fileRowsByName := make(map[string]map[string]any)
+	for _, env := range emitted {
+		switch env.FactKind {
+		case "content_entity":
+			if env.Payload["entity_type"] == "CrossplaneComposition" {
+				name, _ := env.Payload["entity_name"].(string)
+				meta, _ := env.Payload["entity_metadata"].(map[string]any)
+				entitiesByName[name] = meta
+			}
+		case "file":
+			parsed, _ := env.Payload["parsed_file_data"].(map[string]any)
+			if rows, ok := parsed["crossplane_compositions"].([]map[string]any); ok {
+				for _, r := range rows {
+					name, _ := r["name"].(string)
+					fileRowsByName[name] = r
+				}
+			}
+		}
+	}
+
+	if len(entitiesByName) != 2 || len(fileRowsByName) != 2 {
+		t.Fatalf("expected 2 entities and 2 file rows, got entities=%d fileRows=%d", len(entitiesByName), len(fileRowsByName))
+	}
+	for label, m := range map[string]map[string]any{
+		"unmatched-entity": entitiesByName["first-unmatched"],
+		"unmatched-file":   fileRowsByName["first-unmatched"],
+	} {
+		if got, ok := m["resource_count"].(int); !ok || got != 0 {
+			t.Errorf("%s resource_count = %#v, want 0", label, m["resource_count"])
+		}
+	}
+	for label, m := range map[string]map[string]any{
+		"matched-entity": entitiesByName["second-matched"],
+		"matched-file":   fileRowsByName["second-matched"],
+	} {
+		if got, ok := m["resource_count"].(int); !ok || got != 1 {
+			t.Errorf("%s resource_count = %#v, want 1", label, m["resource_count"])
+		}
+		if got := m["resource_names"]; got != "multi-res" {
+			t.Errorf("%s resource_names = %#v, want multi-res", label, got)
+		}
+		if got := m["resource_source"]; got != "in_repo_kcl" {
+			t.Errorf("%s resource_source = %#v, want in_repo_kcl", label, got)
+		}
+	}
+}
