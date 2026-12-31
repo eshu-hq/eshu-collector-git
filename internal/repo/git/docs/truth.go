@@ -18,6 +18,7 @@ import (
 const gitDocumentationRepositoryEntityKind = "repository"
 
 func gitDocumentationTruthEnvelopes(
+	ctx context.Context,
 	repo repositoryidentity.Metadata,
 	scopeID string,
 	generationID string,
@@ -26,10 +27,16 @@ func gitDocumentationTruthEnvelopes(
 	sections []docs.SectionPayload,
 	links []docs.LinkPayload,
 ) []facts.Envelope {
+	if ctx != nil && ctx.Err() != nil {
+		return []facts.Envelope{}
+	}
 	extractor := doctruth.NewExtractor([]doctruth.Entity{gitDocumentationRepositoryEntity(repo)}, doctruth.Options{})
 	subjectText := gitDocumentationTruthSubject(repo)
 	out := []facts.Envelope{}
 	for _, section := range sections {
+		if ctx != nil && ctx.Err() != nil {
+			break
+		}
 		claimHints := doctruth.MarkdownClaimHints(subjectText, gitDocumentationRepositoryEntityKind, section.Content)
 		mentionHints := []doctruth.MentionHint{}
 		if len(claimHints) > 0 {
@@ -39,7 +46,7 @@ func gitDocumentationTruthEnvelopes(
 				From: doctruth.MentionHintStructuredSection,
 			})
 		}
-		result, err := extractor.Extract(context.Background(), doctruth.SectionInput{
+		result, err := extractor.Extract(ctx, doctruth.SectionInput{
 			ScopeID:        scopeID,
 			GenerationID:   generationID,
 			SourceSystem:   "git",
@@ -58,6 +65,9 @@ func gitDocumentationTruthEnvelopes(
 			SourceACLState: docs.BoundedSourceACLState(document.ACLSummary),
 		})
 		if err != nil {
+			if ctx != nil && ctx.Err() != nil {
+				break
+			}
 			continue
 		}
 		for i := range result.Envelopes {

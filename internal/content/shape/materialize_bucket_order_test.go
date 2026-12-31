@@ -90,3 +90,21 @@ func TestContentEntityBucketsFluxTypedEntitiesAppendedAtEnd(t *testing.T) {
 		}
 	}
 }
+
+func TestEntityBucketNamesMatchesTableAndReturnsCopy(t *testing.T) {
+	t.Parallel()
+
+	names := EntityBucketNames()
+	if len(names) != len(contentEntityBuckets) {
+		t.Fatalf("EntityBucketNames() len = %d, want %d", len(names), len(contentEntityBuckets))
+	}
+	for i, row := range contentEntityBuckets {
+		if names[i] != row.bucket {
+			t.Fatalf("EntityBucketNames()[%d] = %q, want %q", i, names[i], row.bucket)
+		}
+	}
+	names[0] = "mutated"
+	if got := EntityBucketNames()[0]; got != contentEntityBuckets[0].bucket {
+		t.Fatalf("EntityBucketNames()[0] after caller mutation = %q, want %q", got, contentEntityBuckets[0].bucket)
+	}
+}

@@ -6,6 +6,7 @@ package doctruth_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 	"time"
 
@@ -460,4 +461,23 @@ func onlyPayload[T any](t *testing.T, envelopes []facts.Envelope, kind string) T
 		t.Fatalf("json.Unmarshal(%s payload) error = %v, want nil", kind, err)
 	}
 	return out
+}
+
+func TestExtractorHonorsContextCancellation(t *testing.T) {
+	t.Parallel()
+
+	extractor := doctruth.NewExtractor([]doctruth.Entity{
+		{Kind: "service", ID: "service:payment-api", Aliases: []string{"payment-api"}},
+	}, doctruth.Options{})
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	result, err := extractor.Extract(ctx, baseSectionInput("payment-api owns customer payment authorization."))
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("Extract() error = %v, want context.Canceled", err)
+	}
+	if len(result.Envelopes) != 0 {
+		t.Fatalf("Envelopes len = %d, want 0 on canceled context", len(result.Envelopes))
+	}
 }

@@ -3,7 +3,90 @@
 
 package exactutil
 
-import "testing"
+import (
+	"slices"
+	"testing"
+
+	"github.com/eshu-hq/eshu-collector-git/internal/content/shape"
+)
+
+// TestEntityBucketsMaterializedByShapeAndStamped verifies that EntityBuckets is
+// non-empty, unique, covers the core buckets queried by exact passes, is
+// accepted by shape.Materialize end-to-end (an independent path over
+// contentEntityBuckets), and is walked completely by Entities and StampCovered.
+func TestEntityBucketsMaterializedByShapeAndStamped(t *testing.T) {
+	t.Parallel()
+
+	if len(EntityBuckets) == 0 {
+		t.Fatal("EntityBuckets is empty")
+	}
+
+	seen := make(map[string]struct{}, len(EntityBuckets))
+	shapeBuckets := make(map[string][]shape.Entity, len(EntityBuckets))
+	parsed := make(map[string]any, len(EntityBuckets))
+	for i, bucket := range EntityBuckets {
+		if bucket == "" {
+			t.Fatal("EntityBuckets contains an empty bucket name")
+		}
+		if _, dup := seen[bucket]; dup {
+			t.Fatalf("EntityBuckets contains duplicate bucket %q", bucket)
+		}
+		seen[bucket] = struct{}{}
+		line := i + 1
+		shapeBuckets[bucket] = []shape.Entity{{
+			Name:       bucket,
+			LineNumber: line,
+			EndLine:    line,
+		}}
+		parsed[bucket] = []map[string]any{{
+			"name":        bucket,
+			"line_number": line,
+			"end_line":    line,
+		}}
+	}
+
+	// Core code-entity buckets directly queried by gotypes/scipprebuilt.
+	for _, core := range []string{
+		"functions", "classes", "modules", "variables",
+		"structs", "interfaces", "type_aliases", "dockerfile_installs",
+	} {
+		if _, ok := seen[core]; !ok {
+			t.Fatalf("EntityBuckets missing core bucket %q", core)
+		}
+	}
+
+	mat, err := shape.Materialize(shape.Input{
+		RepoID: "repo:test",
+		Files: []shape.File{{
+			Path:          "sample.go",
+			EntityBuckets: shapeBuckets,
+		}},
+	})
+	if err != nil {
+		t.Fatalf("shape.Materialize() error = %v", err)
+	}
+	if len(mat.Entities) != len(EntityBuckets) {
+		t.Fatalf("shape.Materialize() produced %d entities, want %d (one per EntityBuckets entry)", len(mat.Entities), len(EntityBuckets))
+	}
+	materializedNames := make([]string, len(mat.Entities))
+	for i, ent := range mat.Entities {
+		materializedNames[i] = ent.EntityName
+	}
+	if !slices.Equal(materializedNames, EntityBuckets) {
+		t.Fatalf("materialized entity names = %v, want %v", materializedNames, EntityBuckets)
+	}
+
+	StampCovered(parsed, "scip")
+	refs := Entities(parsed)
+	if len(refs) != len(EntityBuckets) {
+		t.Fatalf("Entities() returned %d refs, want %d", len(refs), len(EntityBuckets))
+	}
+	for _, ref := range refs {
+		if ref.Item["exact_resolution_covered"] != true || PayloadString(ref.Item, "exact_resolution_source") != "scip" {
+			t.Fatalf("bucket %q entity was not stamped by StampCovered: %v", ref.Bucket, ref.Item)
+		}
+	}
+}
 
 func TestAppendEdgeDedupKeepsFirstResolutionMethod(t *testing.T) {
 	t.Parallel()
