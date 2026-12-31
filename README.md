@@ -15,7 +15,7 @@ fact frames to stdout, and exits. It never connects to Postgres or Neo4j.
 Build the binary and inspect its version and protocol contract:
 
 ```bash
-go build -o /tmp/eshu-collector-git-satellite ./cmd/eshu-collector-git-satellite
+CGO_CFLAGS="-O2 -g -std=gnu17" go build -o /tmp/eshu-collector-git-satellite ./cmd/eshu-collector-git-satellite
 /tmp/eshu-collector-git-satellite version --json
 ```
 
@@ -23,8 +23,28 @@ Run a single `collect` pass against a local checkout (replace `/path/to/repo`
 with a checked-out Git repository):
 
 ```bash
-echo '{"protocol_version":"collector-sdk/v1alpha4","claim":{"component_id":"dev.eshu.collector.git","collector_kind":"git","source_system":"git","attempt":1},"config":{"repo_path":"/path/to/repo"}}' \
-  | /tmp/eshu-collector-git-satellite collect
+DEADLINE="$(date -u -d '+5 minutes' +%Y-%m-%dT%H:%M:%SZ)"
+cat <<EOF | /tmp/eshu-collector-git-satellite collect
+{
+  "protocol_version": "collector-sdk/v1alpha4",
+  "claim": {
+    "component_id": "dev.eshu.collector.git",
+    "instance_id": "local-dev",
+    "collector_kind": "git",
+    "source_system": "git",
+    "scope": {"id": "scope:local", "kind": "repository"},
+    "source_run_id": "run-local-1",
+    "generation_id": "gen-local-1",
+    "work_item_id": "wi-local-1",
+    "fencing_token": "fence-1",
+    "attempt": 1,
+    "deadline": "${DEADLINE}",
+    "config_handle": "cfg-local-1"
+  },
+  "contract": {"protocol_version": "collector-sdk/v1alpha4"},
+  "config": {"repo_path": "/path/to/repo"}
+}
+EOF
 ```
 
 ## Architecture
@@ -116,6 +136,7 @@ Requires Go `1.26.12` and CGO (`CGO_CFLAGS="-O2 -g -std=gnu17"` for tree-sitter 
 ```bash
 make pre-push
 make race
+CGO_CFLAGS="-O2 -g -std=gnu17" go test ./... -run TestProducerFixtureConformance -count=1
 ```
 
 ## Documentation
