@@ -3,7 +3,31 @@
 
 package exactutil
 
-import "testing"
+import (
+	"slices"
+	"testing"
+
+	"github.com/eshu-hq/eshu-collector-git/internal/content/shape"
+)
+
+func TestEntityBucketsMatchesCanonicalShapeTable(t *testing.T) {
+	t.Parallel()
+
+	want := shape.EntityBucketNames()
+	if !slices.Equal(EntityBuckets, want) {
+		t.Fatalf("EntityBuckets = %v, want %v", EntityBuckets, want)
+	}
+	seen := make(map[string]struct{}, len(EntityBuckets))
+	for _, bucket := range EntityBuckets {
+		if bucket == "" {
+			t.Fatal("EntityBuckets contains an empty bucket name")
+		}
+		if _, dup := seen[bucket]; dup {
+			t.Fatalf("EntityBuckets contains duplicate bucket %q", bucket)
+		}
+		seen[bucket] = struct{}{}
+	}
+}
 
 func TestAppendEdgeDedupKeepsFirstResolutionMethod(t *testing.T) {
 	t.Parallel()

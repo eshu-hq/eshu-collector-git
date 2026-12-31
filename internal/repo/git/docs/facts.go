@@ -162,6 +162,7 @@ func GitDocumentationEnvelopesForContentFile(
 	}
 	if gitDocumentationFormatEmitsTruth(format) {
 		out = append(out, gitDocumentationTruthEnvelopes(
+			ctx,
 			repo,
 			scopeID,
 			generationID,

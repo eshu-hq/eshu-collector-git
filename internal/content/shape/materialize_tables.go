@@ -142,6 +142,16 @@ var contentEntityBuckets = []entityBucketMapping{
 	{bucket: "dockerfile_installs", label: "DockerfileInstall"},
 }
 
+// EntityBucketNames returns a fresh copy of the canonical ordered parser
+// entity bucket names from contentEntityBuckets.
+func EntityBucketNames() []string {
+	out := make([]string, len(contentEntityBuckets))
+	for i, row := range contentEntityBuckets {
+		out[i] = row.bucket
+	}
+	return out
+}
+
 // sourceFieldContainsCode is the set of entity labels whose Source field holds
 // real code text (as opposed to a structured/IaC payload).
 var sourceFieldContainsCode = map[string]struct{}{

@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/eshu-hq/eshu-collector-git/internal/facts"
-	"github.com/eshu-hq/eshu-collector-git/internal/textutil"
 )
 
 // FactStreamWriter wraps a fact channel with an atomic counter. Every send
@@ -193,10 +192,15 @@ func PayloadPath(payload map[string]any, key string) string {
 	return resolved
 }
 
-// FirstNonEmptyString returns the first value with non-blank trimmed content,
-// or "" when every value is blank.
+// FirstNonEmptyString returns the trimmed text of the first value that
+// contains non-whitespace characters, or "" when every value is blank.
 func FirstNonEmptyString(values ...string) string {
-	return textutil.FirstNonEmpty(values...)
+	for _, value := range values {
+		if trimmed := strings.TrimSpace(value); trimmed != "" {
+			return trimmed
+		}
+	}
+	return ""
 }
 
 func DocumentationDigestForFile(filePath string) (string, bool) {

@@ -160,8 +160,14 @@ func NewExtractor(entities []Entity, options Options) *Extractor {
 }
 
 // Extract emits mention and claim candidate facts from one documentation
-// section. It returns an error when required section identity is missing.
+// section. It returns an error when the context is canceled or required
+// section identity is missing.
 func (e *Extractor) Extract(ctx context.Context, section SectionInput) (Result, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return Result{}, err
+		}
+	}
 	if err := validateSection(section); err != nil {
 		return Result{}, err
 	}

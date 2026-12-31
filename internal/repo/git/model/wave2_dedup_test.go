@@ -5,10 +5,9 @@ package model
 
 import "testing"
 
-// TestFirstNonEmptyStringTrimsAndPrefersFirst pins the Wave 2 migration of
-// FirstNonEmptyString to textutil.FirstNonEmpty: surrounding whitespace is
-// trimmed, the first value with non-blank content wins, and all-blank input
-// yields "".
+// TestFirstNonEmptyStringTrimsAndPrefersFirst verifies that surrounding
+// whitespace is trimmed, the first value with non-blank content wins, and
+// all-blank input yields "".
 func TestFirstNonEmptyStringTrimsAndPrefersFirst(t *testing.T) {
 	t.Parallel()
 
@@ -17,11 +16,13 @@ func TestFirstNonEmptyStringTrimsAndPrefersFirst(t *testing.T) {
 		input []string
 		want  string
 	}{
-		{name: "first wins", input: []string{"alpha", "beta"}, want: "alpha"},
-		{name: "blank skipped", input: []string{"", "  ", "beta", "alpha"}, want: "beta"},
-		{name: "trims winner", input: []string{"  padded  "}, want: "padded"},
-		{name: "whitespace only", input: []string{"", "   ", "\t\n"}, want: ""},
 		{name: "no values", input: nil, want: ""},
+		{name: "single empty", input: []string{""}, want: ""},
+		{name: "whitespace only", input: []string{"", "   ", "\t\n\r "}, want: ""},
+		{name: "first wins", input: []string{"alpha", "beta"}, want: "alpha"},
+		{name: "blank skipped", input: []string{"", " \t\n ", "beta", "alpha"}, want: "beta"},
+		{name: "trims winner", input: []string{" ", "  padded\t\n", "fallback"}, want: "padded"},
+		{name: "last value fallback", input: []string{"", " ", "last"}, want: "last"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

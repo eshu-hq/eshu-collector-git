@@ -7,36 +7,13 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/eshu-hq/eshu-collector-git/internal/content/shape"
 )
 
-// EntityBuckets lists the parser entity buckets stamped by exact passes. It
-// mirrors the snapshot entity bucket table in the parent git package.
-var EntityBuckets = []string{
-	"functions", "classes", "modules", "variables", "type_annotations",
-	"traits", "interfaces", "macros", "structs", "enums", "protocols",
-	"unions", "typedefs", "type_aliases", "annotations", "records",
-	"properties", "components", "k8s_resources", "argocd_applications",
-	"argocd_applicationsets", "crossplane_xrds", "crossplane_compositions",
-	"crossplane_claims", "kustomize_overlays", "helm_charts", "helm_values",
-	"terraform_resources", "terraform_variables", "terraform_outputs",
-	"terraform_modules", "terraform_data_sources", "terraform_providers",
-	"terraform_locals", "terraform_backends", "terraform_imports",
-	"terraform_moved_blocks", "terraform_removed_blocks", "terraform_checks",
-	"terraform_lock_providers", "terragrunt_configs", "terragrunt_dependencies",
-	"terragrunt_locals", "terragrunt_inputs", "cloudformation_resources",
-	"cloudformation_parameters", "cloudformation_outputs", "atlantis_projects",
-	"atlantis_workflows", "gitlab_pipelines", "gitlab_jobs", "sql_tables",
-	"sql_columns", "sql_views", "sql_functions", "sql_triggers", "sql_indexes",
-	"analytics_models", "data_assets", "data_columns", "query_executions",
-	"dashboard_assets", "data_quality_checks", "data_owners", "data_contracts",
-	"impl_blocks", "pagerduty_declarations", "helm_value_definitions",
-	"helm_template_value_usages", "sql_migrations", "flux_kustomizations",
-	"flux_git_repositories", "flux_oci_repositories", "flux_buckets",
-	"flux_helm_releases", "flux_helm_repositories", "terraform_blocks",
-	"protocol_implementations", "cloudformation_conditions",
-	"cloudformation_cross_stack_imports", "cloudformation_cross_stack_exports",
-	"dockerfile_installs",
-}
+// EntityBuckets lists the parser entity buckets stamped by exact passes,
+// derived directly from the canonical content-shaping bucket table.
+var EntityBuckets = shape.EntityBucketNames()
 
 // EntityRef is one entity bucket item in a parsed file.
 type EntityRef struct {

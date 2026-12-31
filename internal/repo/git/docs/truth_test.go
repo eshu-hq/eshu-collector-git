@@ -4,6 +4,7 @@
 package docs
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -81,7 +82,7 @@ func TestGitDocumentationTruthEnvelopes(t *testing.T) {
 		t.Parallel()
 
 		document := factsdocs.DocumentPayload{DocumentID: "doc:1", CanonicalURI: "git://test/notes.md"}
-		if got := gitDocumentationTruthEnvelopes(repo, "scope", "gen", observedAt, document, nil, nil); len(got) != 0 {
+		if got := gitDocumentationTruthEnvelopes(context.Background(), repo, "scope", "gen", observedAt, document, nil, nil); len(got) != 0 {
 			t.Fatalf("envelopes = %d, want 0", len(got))
 		}
 	})
@@ -91,16 +92,55 @@ func TestGitDocumentationTruthEnvelopes(t *testing.T) {
 
 		document := factsdocs.DocumentPayload{DocumentID: "doc:1", CanonicalURI: "git://test/notes.md"}
 		sections := []factsdocs.SectionPayload{{
-			DocumentID: "doc:1",
-			RevisionID: "c",
-			SectionID:  "section:body",
-			Content:    "The Test repository ships a collector that parses markdown.",
+			DocumentID:     "doc:1",
+			RevisionID:     "c",
+			SectionID:      "section:body",
+			ExcerptHash:    "sha256:body",
+			SourceStartRef: "line:1",
+			SourceEndRef:   "line:1",
+			Content:        "The `" + repo.Name + "` repository ships a collector that parses markdown.",
 		}}
-		envelopes := gitDocumentationTruthEnvelopes(repo, "scope", "gen", observedAt, document, sections, nil)
+		envelopes := gitDocumentationTruthEnvelopes(context.Background(), repo, "scope", "gen", observedAt, document, sections, nil)
+		if len(envelopes) == 0 {
+			t.Fatal("envelopes = 0, want at least one truth envelope")
+		}
 		for _, envelope := range envelopes {
 			linked, ok := envelope.Payload["linked_entities"].([]map[string]string)
 			if !ok || len(linked) == 0 || linked[0]["entity_id"] != repo.ID {
 				t.Fatalf("envelope payload = %v, want repository link", envelope.Payload)
+			}
+		}
+
+		canceledCtx, cancel := context.WithCancel(context.Background())
+		cancel()
+		if got := gitDocumentationTruthEnvelopes(canceledCtx, repo, "scope", "gen", observedAt, document, sections, nil); len(got) != 0 {
+			t.Fatalf("canceled gitDocumentationTruthEnvelopes() = %d envelopes, want 0", len(got))
+		}
+	})
+
+	t.Run("cancelled context skips truth extraction", func(t *testing.T) {
+		t.Parallel()
+
+		body := []byte("# " + repo.Name + "\n\nThe `" + repo.Name + "` repository ships a collector that parses markdown.\n")
+		liveEnvelopes, _ := GitDocumentationEnvelopesForContentFile(
+			context.Background(), t.TempDir(), repo, "scope", "gen", observedAt, "README.md", "d", "c", body, false)
+		liveTruth := 0
+		for _, env := range liveEnvelopes {
+			if env.FactKind == factsdocs.EntityMentionFactKind || env.FactKind == factsdocs.ClaimCandidateFactKind {
+				liveTruth++
+			}
+		}
+		if liveTruth == 0 {
+			t.Fatalf("live context emitted 0 truth envelopes (total %d), test fixture must emit at least one", len(liveEnvelopes))
+		}
+
+		canceledCtx, cancel := context.WithCancel(context.Background())
+		cancel()
+		canceledEnvelopes, _ := GitDocumentationEnvelopesForContentFile(
+			canceledCtx, t.TempDir(), repo, "scope", "gen", observedAt, "README.md", "d", "c", body, false)
+		for _, env := range canceledEnvelopes {
+			if env.FactKind == factsdocs.EntityMentionFactKind || env.FactKind == factsdocs.ClaimCandidateFactKind {
+				t.Fatalf("canceled context emitted truth envelope %q, want cancellation to propagate", env.FactKind)
 			}
 		}
 	})
