@@ -1,0 +1,21 @@
+{
+  "schema_version": "eshu.collector.producer_fixture_pin.v1",
+  "fixture_path": "testdata/conformance/producer-fixture.json",
+  "sha256": "d08750d54f7b4362f1a9d93b48df475d4e935b50c1dbbb115d31c6d56a716d82",
+  "fact_count": 54,
+  "fact_kinds": [
+    "ci.workflow_image_evidence",
+    "codeowners.ownership",
+    "content",
+    "content_entity",
+    "documentation_document",
+    "documentation_section",
+    "documentation_source",
+    "file",
+    "repository",
+    "runtime_declaration.version",
+    "service_catalog.entity",
+    "service_catalog.ownership",
+    "shared_followup"
+  ]
+}
