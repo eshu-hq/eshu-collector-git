@@ -403,3 +403,27 @@ func TestPreparseConfigForFoldsExactInputs(t *testing.T) {
 		t.Fatalf("preparse exact config = %+v", withDigests)
 	}
 }
+
+// TestExactUtilEntityBucketsMatchesSnapshotEntityBuckets guards against drift
+// between exactutil.EntityBuckets (derived from content/shape) and the
+// collector's independent snapshotEntityBuckets table in either direction.
+func TestExactUtilEntityBucketsMatchesSnapshotEntityBuckets(t *testing.T) {
+	t.Parallel()
+
+	exactSet := make(map[string]struct{}, len(exactutil.EntityBuckets))
+	for _, bucket := range exactutil.EntityBuckets {
+		exactSet[bucket] = struct{}{}
+	}
+	snapSet := make(map[string]struct{}, len(snapshotEntityBuckets))
+	for _, mapping := range snapshotEntityBuckets {
+		snapSet[mapping.bucket] = struct{}{}
+		if _, ok := exactSet[mapping.bucket]; !ok {
+			t.Errorf("snapshotEntityBuckets entry %q missing from exactutil.EntityBuckets", mapping.bucket)
+		}
+	}
+	for _, bucket := range exactutil.EntityBuckets {
+		if _, ok := snapSet[bucket]; !ok {
+			t.Errorf("exactutil.EntityBuckets entry %q missing from snapshotEntityBuckets", bucket)
+		}
+	}
+}
