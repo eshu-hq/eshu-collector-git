@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.7] - 2027-01-01
+
+### Changed
+
+- Bump `eshu-parser` to `v0.5.0` so `file` facts carry its new structured `parsed_file_data` buckets: `terraform_repo_references` and `terraform_runtime_service_modules` for Terraform, `tfvars_scalar_values` for `.tfvars`, `docker_compose_services`, `github_actions_references`, `crossplane_packages`, `salt_gitfs_remotes`, and `config_params` for YAML, `ansible_role_references` and `ansible_metadata` for Ansible, and `shared_library_references` plus `github_repositories` for Jenkinsfiles. The collector forwards `parsed_file_data` unchanged (only the private `*_runtime_evidence` transport keys are stripped), so no emission code changed; a new end-to-end test proves each of these buckets, plus the ArgoCD, Helm, and Kustomize buckets, reaches emitted `file` facts.
+
 ## [0.3.6] - 2027-01-01
 
 ### Changed

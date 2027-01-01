@@ -26,8 +26,8 @@ github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/dekobon/tree-sitter-groovy v0.9.0 h1:qGqnF9VKLMYiKIu2wyVIlw84Jki0a9bnFskEdnofjBg=
 github.com/dekobon/tree-sitter-groovy v0.9.0/go.mod h1:5vaBT8Zqmry78Kt/5kluJcvLwRnVR8xtsbGe+K5SAJA=
-github.com/eshu-hq/eshu-parser v0.4.0 h1:agwsBscPJ/MOy3PH8Vr6vdpc/WZNaq299yuWkrwPA0g=
-github.com/eshu-hq/eshu-parser v0.4.0/go.mod h1:MXF97FhCXmJHtzCQc4NXNhQxk9Es/8XhKjJ9N66fzOI=
+github.com/eshu-hq/eshu-parser v0.5.0 h1:FJvpOBObhYIBWYoGDHbbvuDL3Qdhkh6wkUx/UNbaC9k=
+github.com/eshu-hq/eshu-parser v0.5.0/go.mod h1:dM3qyC3Pn9rDiFbrKnK1saNBuXjo0LlD+gBaF7BnBFs=
 github.com/eshu-hq/eshu-sdk/collector v0.6.1 h1:0lzF76dvf3vSEQd7iadLAoJEjJwJ/dvvd+wJpR8x/Lw=
 github.com/eshu-hq/eshu-sdk/collector v0.6.1/go.mod h1:Qk5C32THibALhE9cPtQrQ48S0DAxtStJobU2ApqI2MI=
 github.com/eshu-hq/eshu-sdk/factschema v0.4.0 h1:jCDYZlXPYv5eSgh/9gQyVYlLaq1OnXQRGxVYlsFi3fY=

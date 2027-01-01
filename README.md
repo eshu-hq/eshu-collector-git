@@ -53,7 +53,7 @@ EOF
 flowchart LR
   Host["Eshu Host\n(collector-sdk/v1alpha4)"] -- "stdin: Request JSON\n(repo + optional cred)" --> Sat["eshu-collector-git-satellite"]
   Sat --> WS["workspace\n(clone / fetch / managed copy / delta)"]
-  WS --> Disc["discovery + eshu-parser v0.4.0\n+ prebuilt .scip + pure-Go go/types + content-store redaction"]
+  WS --> Disc["discovery + eshu-parser v0.5.0\n+ prebuilt .scip + pure-Go go/types + content-store redaction"]
   Disc --> FB["fact builder\n(code, docs, catalog, IaC, owners, submodules)"]
   FB -- "stdout: NDJSON frames\n(fact / status / terminal)" --> Host
 ```
