@@ -20,6 +20,9 @@ spec:
       image: ghcr.io/eshu-hq/eshu-collector-git@sha256:0000000000000000000000000000000000000000000000000000000000000000
   consumerContracts:
     reducer:
+      # Derived from eshu-hq/eshu specs/fact-kind-registry.v1.yaml reducer_domain
+      # entries for the emitted fact kinds below (including code_graph_projection
+      # for repository, file, content, content_entity, and code_* facts).
       phases:
         - ci_cd_run_correlation
         - code_graph_projection

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Split the single comma-joined `linux/amd64,linux/arm64` manifest artifact into one `spec.artifacts` entry per platform, declare `spec.consumerContracts.reducer.phases` for the reducer phases fed by the emitted fact kinds, and raise `spec.compatibleCore` to `>=0.1.1 <0.2.0` for registry readiness (`eshu-hq/eshu#13817`).
+- Because `manifest.yaml` now declares one `spec.artifacts` entry per platform (`linux/amd64` and `linux/arm64`), `seed --image-ref` and `COLLECTOR_IMAGE_REF` now fail closed with `seed.ErrManifestImage` (exit 1) instead of stamping a single image line. Operators seeding this collector should omit `--image-ref` and `COLLECTOR_IMAGE_REF` so `seed --dest` installs the embedded per-platform manifest unchanged.
 
 ## [0.3.5] - 2026-12-29
 

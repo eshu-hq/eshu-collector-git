@@ -13,6 +13,7 @@ import (
 
 	"github.com/eshu-hq/eshu-collector-git/internal/facts"
 	"github.com/eshu-hq/eshu-sdk/collector"
+	"github.com/eshu-hq/eshu-sdk/collector/conformance"
 	"github.com/eshu-hq/eshu-sdk/collector/seed"
 	"gopkg.in/yaml.v3"
 )
@@ -97,6 +98,13 @@ func TestManifestMatchesEmbeddedAndIsSeedable(t *testing.T) {
 	}
 	if !slices.Equal(doc.Spec.ConsumerContracts.Reducer.Phases, wantPhases) {
 		t.Fatalf("spec.consumerContracts.reducer.phases = %v, want %v", doc.Spec.ConsumerContracts.Reducer.Phases, wantPhases)
+	}
+	var sdkManifest conformance.Manifest
+	if err := yaml.Unmarshal(ManifestYAML, &sdkManifest); err != nil {
+		t.Fatalf("unmarshal manifest.yaml into SDK conformance.Manifest: %v", err)
+	}
+	if !slices.Equal(sdkManifest.Spec.ConsumerContracts.Reducer.Phases, wantPhases) {
+		t.Fatalf("SDK conformance.Manifest reducer phases = %v, want %v", sdkManifest.Spec.ConsumerContracts.Reducer.Phases, wantPhases)
 	}
 	if len(doc.Spec.EmittedFacts) < 30 {
 		t.Fatalf("spec.emittedFacts count = %d, want >= 30", len(doc.Spec.EmittedFacts))
