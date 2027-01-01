@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,6 +15,9 @@ import (
 
 	"github.com/eshu-hq/eshu-parser"
 	"github.com/eshu-hq/eshu-sdk/collector"
+	"github.com/eshu-hq/eshu-sdk/collector/seed"
+
+	collectorgit "github.com/eshu-hq/eshu-collector-git"
 )
 
 const wantPolicyDigest = "2c34bb0246f9a5885c163c3d049e55939e6ba684ba66a7417f7bda8348aef009"
@@ -29,8 +33,8 @@ func TestVersionSubcommandJSON(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
 		t.Fatalf("unmarshal version JSON: %v (raw=%s)", err, stdout.String())
 	}
-	if got.Version != "0.3.5" {
-		t.Fatalf("version = %q, want 0.3.5", got.Version)
+	if got.Version != "0.3.6" {
+		t.Fatalf("version = %q, want 0.3.6", got.Version)
 	}
 	if got.ParserVersion != "v0.4.0" {
 		t.Fatalf("parser_version = %q, want v0.4.0", got.ParserVersion)
@@ -193,11 +197,20 @@ resource "pagerduty_escalation_policy" "payments" {
 func TestSeedSubcommand(t *testing.T) {
 	t.Parallel()
 
-	dest := t.TempDir()
 	const ref = "ghcr.io/eshu-hq/eshu-collector-git@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
+	// The manifest pins one image per platform, so stamping a single
+	// --image-ref would rewrite only some platforms; it must fail closed.
 	var stdout, stderr bytes.Buffer
-	if err := run(context.Background(), []string{"seed", "--dest", dest, "--image-ref", ref}, strings.NewReader(""), &stdout, &stderr, func(string) string { return "" }); err != nil {
+	stampDest := t.TempDir()
+	err := run(context.Background(), []string{"seed", "--dest", stampDest, "--image-ref", ref}, strings.NewReader(""), &stdout, &stderr, func(string) string { return "" })
+	if !errors.Is(err, seed.ErrManifestImage) {
+		t.Fatalf("seed --image-ref error = %v, want seed.ErrManifestImage", err)
+	}
+
+	dest := t.TempDir()
+	stdout.Reset()
+	if err := run(context.Background(), []string{"seed", "--dest", dest}, strings.NewReader(""), &stdout, &stderr, func(string) string { return "" }); err != nil {
 		t.Fatalf("seed failed: %v", err)
 	}
 	if !strings.Contains(stdout.String(), "changed=true") {
@@ -207,13 +220,13 @@ func TestSeedSubcommand(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read seeded manifest: %v", err)
 	}
-	if !strings.Contains(string(manifestBytes), ref) {
-		t.Fatal("seeded manifest missing stamped image ref")
+	if !bytes.Equal(manifestBytes, collectorgit.ManifestYAML) {
+		t.Fatal("seeded manifest differs from the embedded manifest")
 	}
 
 	// Idempotent second run.
 	stdout.Reset()
-	if err := run(context.Background(), []string{"seed", "--dest", dest, "--image-ref", ref}, strings.NewReader(""), &stdout, &stderr, func(string) string { return "" }); err != nil {
+	if err := run(context.Background(), []string{"seed", "--dest", dest}, strings.NewReader(""), &stdout, &stderr, func(string) string { return "" }); err != nil {
 		t.Fatalf("second seed failed: %v", err)
 	}
 	if !strings.Contains(stdout.String(), "changed=false") {

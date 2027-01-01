@@ -79,7 +79,7 @@ Binary: `/usr/local/bin/eshu-collector-git-satellite`
 | `content-policy [--json]` | Print `parser.ContentStorePathPattern()` and its SHA-256 digest. |
 | `admission-table [--check-file PATH]` | Emit `parser.AdmissionTableMarkdown(parser.DefaultRegistry())` or fail on drift against a committed doc. |
 | `record (--tree DIR \| --file PATH)` | Record deterministic, canonical parser fixtures (with `source_sha256` and optional `{{REPO_ROOT}}` portability). |
-| `seed --dest DIR [--image-ref REF]` | Install the collector binary and stamped `manifest.yaml` for init-container seeding. |
+| `seed --dest DIR [--image-ref REF]` | Install the collector binary and `manifest.yaml` for init-container seeding. `--image-ref` and `COLLECTOR_IMAGE_REF` fail closed (`seed.ErrManifestImage`) because the manifest pins one image per platform. |
 
 ## `Request.Config` Keys
 
