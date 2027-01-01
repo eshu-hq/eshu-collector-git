@@ -4,9 +4,9 @@ metadata:
   id: dev.eshu.collector.git
   name: Git repository collector
   publisher: eshu-hq
-  version: 0.3.5
+  version: 0.3.6
 spec:
-  compatibleCore: ">=0.0.5 <0.2.0"
+  compatibleCore: ">=0.1.1 <0.2.0"
   componentType: collector
   collectorKinds:
     - git
@@ -14,8 +14,22 @@ spec:
     sdkProtocol: collector-sdk/v1alpha4
     adapter: process
   artifacts:
-    - platform: linux/amd64,linux/arm64
+    - platform: linux/amd64
       image: ghcr.io/eshu-hq/eshu-collector-git@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    - platform: linux/arm64
+      image: ghcr.io/eshu-hq/eshu-collector-git@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  consumerContracts:
+    reducer:
+      phases:
+        - ci_cd_run_correlation
+        - code_graph_projection
+        - codeowners_ownership
+        - config_state_drift
+        - documentation_materialization
+        - observability_coverage_correlation
+        - runtime_declaration_projection
+        - service_catalog_correlation
+        - submodule_pin
   emittedFacts:
     - kind: repository
       payloadSchemaRef: repository

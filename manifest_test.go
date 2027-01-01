@@ -5,7 +5,9 @@ package collectorgit
 
 import (
 	"bytes"
+	"errors"
 	"os"
+	"regexp"
 	"slices"
 	"testing"
 
@@ -32,6 +34,7 @@ func TestManifestMatchesEmbeddedAndIsSeedable(t *testing.T) {
 			Version string `yaml:"version"`
 		} `yaml:"metadata"`
 		Spec struct {
+			CompatibleCore string   `yaml:"compatibleCore"`
 			CollectorKinds []string `yaml:"collectorKinds"`
 			Runtime        struct {
 				SDKProtocol string `yaml:"sdkProtocol"`
@@ -40,6 +43,11 @@ func TestManifestMatchesEmbeddedAndIsSeedable(t *testing.T) {
 				Platform string `yaml:"platform"`
 				Image    string `yaml:"image"`
 			} `yaml:"artifacts"`
+			ConsumerContracts struct {
+				Reducer struct {
+					Phases []string `yaml:"phases"`
+				} `yaml:"reducer"`
+			} `yaml:"consumerContracts"`
 			EmittedFacts []struct {
 				Kind string `yaml:"kind"`
 			} `yaml:"emittedFacts"`
@@ -51,8 +59,8 @@ func TestManifestMatchesEmbeddedAndIsSeedable(t *testing.T) {
 	if doc.Metadata.ID != "dev.eshu.collector.git" {
 		t.Fatalf("metadata.id = %q, want dev.eshu.collector.git", doc.Metadata.ID)
 	}
-	if doc.Metadata.Version != "0.3.5" {
-		t.Fatalf("metadata.version = %q, want 0.3.5", doc.Metadata.Version)
+	if doc.Metadata.Version != "0.3.6" {
+		t.Fatalf("metadata.version = %q, want 0.3.6", doc.Metadata.Version)
 	}
 	if len(doc.Spec.CollectorKinds) != 1 || doc.Spec.CollectorKinds[0] != "git" {
 		t.Fatalf("spec.collectorKinds = %v, want [git]", doc.Spec.CollectorKinds)
@@ -60,20 +68,54 @@ func TestManifestMatchesEmbeddedAndIsSeedable(t *testing.T) {
 	if doc.Spec.Runtime.SDKProtocol != collector.ProtocolVersionV1Alpha4 {
 		t.Fatalf("spec.runtime.sdkProtocol = %q, want %q", doc.Spec.Runtime.SDKProtocol, collector.ProtocolVersionV1Alpha4)
 	}
-	if len(doc.Spec.Artifacts) != 1 || doc.Spec.Artifacts[0].Platform != "linux/amd64,linux/arm64" {
-		t.Fatalf("spec.artifacts = %+v, want single multi-arch linux/amd64,linux/arm64 index entry", doc.Spec.Artifacts)
+	if got, want := doc.Spec.CompatibleCore, ">=0.1.1 <0.2.0"; got != want {
+		t.Fatalf("spec.compatibleCore = %q, want %q", got, want)
+	}
+	digestRef := regexp.MustCompile(`^ghcr\.io/eshu-hq/eshu-collector-git@sha256:[0-9a-f]{64}$`)
+	if len(doc.Spec.Artifacts) != 2 {
+		t.Fatalf("spec.artifacts = %+v, want exactly one entry per platform", doc.Spec.Artifacts)
+	}
+	for i, wantPlatform := range []string{"linux/amd64", "linux/arm64"} {
+		artifact := doc.Spec.Artifacts[i]
+		if artifact.Platform != wantPlatform {
+			t.Fatalf("spec.artifacts[%d].platform = %q, want %q", i, artifact.Platform, wantPlatform)
+		}
+		if !digestRef.MatchString(artifact.Image) {
+			t.Fatalf("spec.artifacts[%d].image = %q, want ghcr.io/eshu-hq/eshu-collector-git@sha256:<64 lowercase hex>", i, artifact.Image)
+		}
+	}
+	wantPhases := []string{
+		"ci_cd_run_correlation",
+		"code_graph_projection",
+		"codeowners_ownership",
+		"config_state_drift",
+		"documentation_materialization",
+		"observability_coverage_correlation",
+		"runtime_declaration_projection",
+		"service_catalog_correlation",
+		"submodule_pin",
+	}
+	if !slices.Equal(doc.Spec.ConsumerContracts.Reducer.Phases, wantPhases) {
+		t.Fatalf("spec.consumerContracts.reducer.phases = %v, want %v", doc.Spec.ConsumerContracts.Reducer.Phases, wantPhases)
 	}
 	if len(doc.Spec.EmittedFacts) < 30 {
 		t.Fatalf("spec.emittedFacts count = %d, want >= 30", len(doc.Spec.EmittedFacts))
 	}
 
+	// The manifest declares one digest-pinned image per platform, so the SDK
+	// single-image stamp cannot apply: it must fail closed with the typed
+	// ErrManifestImage instead of rewriting only one platform, and an empty
+	// reference must hand the manifest back unchanged.
 	const sampleRef = "ghcr.io/eshu-hq/eshu-collector-git@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-	stamped, err := seed.ManifestFor(ManifestYAML, sampleRef)
-	if err != nil {
-		t.Fatalf("seed.ManifestFor failed: %v", err)
+	if _, err := seed.ManifestFor(ManifestYAML, sampleRef); !errors.Is(err, seed.ErrManifestImage) {
+		t.Fatalf("seed.ManifestFor(two artifacts, ref) error = %v, want seed.ErrManifestImage", err)
 	}
-	if !bytes.Contains(stamped, []byte(sampleRef)) {
-		t.Fatal("stamped manifest does not contain image ref")
+	unchanged, err := seed.ManifestFor(ManifestYAML, "")
+	if err != nil {
+		t.Fatalf("seed.ManifestFor(empty ref) failed: %v", err)
+	}
+	if !bytes.Equal(unchanged, ManifestYAML) {
+		t.Fatal("seed.ManifestFor with an empty ref changed the manifest")
 	}
 }
 
