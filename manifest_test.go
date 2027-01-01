@@ -9,6 +9,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/eshu-hq/eshu-collector-git/internal/facts"
@@ -83,6 +84,9 @@ func TestManifestMatchesEmbeddedAndIsSeedable(t *testing.T) {
 		}
 		if !digestRef.MatchString(artifact.Image) {
 			t.Fatalf("spec.artifacts[%d].image = %q, want ghcr.io/eshu-hq/eshu-collector-git@sha256:<64 lowercase hex>", i, artifact.Image)
+		}
+		if strings.HasSuffix(artifact.Image, "@sha256:"+strings.Repeat("0", 64)) {
+			t.Fatalf("spec.artifacts[%d].image = %q still carries the all-zero placeholder digest", i, artifact.Image)
 		}
 	}
 	wantPhases := []string{
