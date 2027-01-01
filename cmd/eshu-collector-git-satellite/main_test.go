@@ -33,11 +33,11 @@ func TestVersionSubcommandJSON(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
 		t.Fatalf("unmarshal version JSON: %v (raw=%s)", err, stdout.String())
 	}
-	if got.Version != "0.3.6" {
-		t.Fatalf("version = %q, want 0.3.6", got.Version)
+	if got.Version != "0.3.7" {
+		t.Fatalf("version = %q, want 0.3.7", got.Version)
 	}
-	if got.ParserVersion != "v0.4.0" {
-		t.Fatalf("parser_version = %q, want v0.4.0", got.ParserVersion)
+	if got.ParserVersion != "v0.5.0" {
+		t.Fatalf("parser_version = %q, want v0.5.0", got.ParserVersion)
 	}
 	if got.ProtocolVersion != collector.ProtocolVersionV1Alpha4 {
 		t.Fatalf("protocol_version = %q, want %q", got.ProtocolVersion, collector.ProtocolVersionV1Alpha4)

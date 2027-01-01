@@ -14,7 +14,7 @@ COPY --from=xx / /
 RUN apk add --no-cache clang lld
 
 ARG TARGETPLATFORM
-ARG VERSION=0.3.6
+ARG VERSION=0.3.7
 RUN xx-apk add --no-cache musl-dev gcc g++
 
 WORKDIR /src
