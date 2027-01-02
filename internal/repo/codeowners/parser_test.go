@@ -120,8 +120,69 @@ func TestParse(t *testing.T) {
 		},
 		{
 			name: "only comments and blank lines yields no rules",
-			body: "# just a comment\n\n   \n",
+			body: "# just a comment\n; semicolon comment\n\n   \n",
 			want: nil,
+		},
+		{
+			name: "semicolon comment line is skipped and does not shift order_index",
+			body: "; Default owners for this repository\n* @org/team\n",
+			want: []Rule{{
+				Pattern:    "*",
+				Owners:     []string{"@org/team"},
+				OrderIndex: 0,
+			}},
+		},
+		{
+			name: "indented semicolon comment with handles and emails is skipped",
+			body: "   ; Contact @org/ops or ops@example.com for help\n* @org/team\n",
+			want: []Rule{{
+				Pattern:    "*",
+				Owners:     []string{"@org/team"},
+				OrderIndex: 0,
+			}},
+		},
+		{
+			name: "prose line with no valid owner tokens is dropped",
+			body: "Default owners for this repository\n* @org/team\n",
+			want: []Rule{{
+				Pattern:    "*",
+				Owners:     []string{"@org/team"},
+				OrderIndex: 0,
+			}},
+		},
+		{
+			name: "invalid owner tokens are filtered out while valid owners are kept",
+			body: "*.go @octocat prose-word @org/team-name first.last+tag@sub.example.co.uk @ @/ @org/ @/team @org//team @a@b @- @. @octocat! @octocat; user@ user@localhost user@.com .a@example.com a.@example.com a..b@example.com a!b@example.com +@example.com user@-example.com user@example-.com user@example.c user@127.0.0.1 git@github.com:org/repo\n",
+			want: []Rule{{
+				Pattern:    "*.go",
+				Owners:     []string{"@octocat", "@org/team-name", "first.last+tag@sub.example.co.uk"},
+				OrderIndex: 0,
+			}},
+		},
+		{
+			name: "trailing hash or semicolon comment stops owner scanning",
+			body: "*.go @octocat # ask @bob or ops@example.com\n*.md @writer ; legacy @carol\n",
+			want: []Rule{
+				{Pattern: "*.go", Owners: []string{"@octocat"}, OrderIndex: 0},
+				{Pattern: "*.md", Owners: []string{"@writer"}, OrderIndex: 1},
+			},
+		},
+		{
+			name: "pattern containing hash or semicolon is preserved",
+			body: "foo#bar.go @octocat\nfoo;bar.go @octocat\n",
+			want: []Rule{
+				{Pattern: "foo#bar.go", Owners: []string{"@octocat"}, OrderIndex: 0},
+				{Pattern: "foo;bar.go", Owners: []string{"@octocat"}, OrderIndex: 1},
+			},
+		},
+		{
+			name: "nested group handle and dotted handle are valid owners",
+			body: "*.go @org/sub-group/team_1 @jane.doe\n",
+			want: []Rule{{
+				Pattern:    "*.go",
+				Owners:     []string{"@org/sub-group/team_1", "@jane.doe"},
+				OrderIndex: 0,
+			}},
 		},
 	}
 

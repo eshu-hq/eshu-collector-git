@@ -32,8 +32,9 @@ var defaultIgnoredDirs = []string{
 	".git",
 	".svn",
 	".hg",
-	// Eshu repo-local configuration is operator metadata, not source input.
+	// Eshu repo-local configuration and local user state dotdirs are not source input.
 	".eshu",
+	".local",
 	// Infrastructure / IaC caches
 	".terraform",
 	".terragrunt-cache",
@@ -89,8 +90,9 @@ var defaultIgnoredDirs = []string{
 	".dart_tool",
 	".pub-cache",
 	// Perl
+	// Bare "local" is omitted: repos commonly place deploy/build files such as
+	// docker/local/Dockerfile under local/ subdirectories.
 	"blib",
-	"local",
 	// C / C#
 	"obj",
 	"bin",
