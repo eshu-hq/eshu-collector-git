@@ -307,7 +307,10 @@ func TestParserV050StructuredBucketsFlowThroughRealCollectionPipeline(t *testing
 	if !strings.Contains(tfvarsBody, "REDACTED_") {
 		t.Errorf("infra/prod.auto.tfvars content_body was not skeleton-redacted: %q", tfvarsBody)
 	}
-	tfvarsSource, _ := tfvarsParsed["source"].(string)
+	tfvarsSource, ok := tfvarsParsed["source"].(string)
+	if !ok || !strings.Contains(tfvarsSource, "REDACTED_") {
+		t.Errorf("infra/prod.auto.tfvars parsed_file_data.source was not skeleton-redacted (present=%t): %q", ok, tfvarsSource)
+	}
 	for _, bodyCheck := range []struct {
 		name string
 		text string
