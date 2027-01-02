@@ -166,10 +166,11 @@ func TestSharedDepsBoundaryDetectsSeededViolations(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
-		name      string
-		src       string
-		wantMatch string
-		wantKind  sharedDepsViolationKind
+		name             string
+		src              string
+		forbidEshuParser bool
+		wantMatch        string
+		wantKind         sharedDepsViolationKind
 	}{
 		{
 			name: "allowed_canonical_sdk_and_otel_api",
@@ -249,12 +250,20 @@ var _ = NewTracerProvider
 			wantMatch: "eshu-sdk/parsercontract",
 			wantKind:  violationTreeSitter,
 		},
+		{
+			name:             "forbidden_cgo_eshu_parser_when_disallowed",
+			src:              "package sample\nimport _ \"github.com/eshu-hq/eshu-parser\"\n",
+			forbidEshuParser: true,
+			wantMatch:        "eshu-sdk/parsercontract",
+			wantKind:         violationEshuParser,
+		},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			got, err := checkSharedDepsSource("seeded.go", []byte(tc.src), sharedDepsAllowTreeSitter, sharedDepsAllowEshuParser)
+			allowEP := sharedDepsAllowEshuParser && !tc.forbidEshuParser
+			got, err := checkSharedDepsSource("seeded.go", []byte(tc.src), sharedDepsAllowTreeSitter, allowEP)
 			if err != nil {
 				t.Fatalf("checkSharedDepsSource error: %v", err)
 			}
