@@ -24,7 +24,8 @@ type Rule struct {
 
 // Parse reads one CODEOWNERS file body and returns its rules in file order.
 //
-// Parse follows GitHub's documented CODEOWNERS syntax
+// Parse follows GitHub's documented CODEOWNERS syntax with extensions for ';'
+// comments, trailing '#' or ';' comment tokens, and filtering non-owner tokens
 // (https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners):
 //
 //   - Blank lines (including whitespace-only lines) are ignored.
