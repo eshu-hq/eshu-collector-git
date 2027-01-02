@@ -28,10 +28,8 @@ type Rule struct {
 // (https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners):
 //
 //   - Blank lines (including whitespace-only lines) are ignored.
-//   - A line whose first non-whitespace character is '#' is a whole-line
-//     comment and is ignored. CODEOWNERS has no inline trailing-comment
-//     syntax, so a '#' appearing after a pattern or owner token is not
-//     treated as a comment start.
+//   - A line whose first non-whitespace character is '#' or ';' is a
+//     whole-line comment and is ignored.
 //   - A line whose first non-whitespace characters are "[" or "^[" is a
 //     CODEOWNERS section header (GitHub's optional-section-with-minimum-
 //     approvers feature). Section membership and per-section approval counts
@@ -39,13 +37,13 @@ type Rule struct {
 //     that carries default owners on the same line, is treated as a non-rule
 //     and skipped entirely rather than partially interpreted.
 //   - Every other non-blank line is a rule line: whitespace-separated tokens
-//     where the first token is the glob pattern and every remaining token is
-//     an owner (a "@user" handle, an "@org/team" handle, or an email
-//     address), carried verbatim.
-//   - A rule line with a pattern and zero owner tokens removes default
-//     ownership for that pattern in GitHub's own semantics; it asserts no
-//     ownership claim, so Parse drops it rather than emitting an owner-less
-//     rule.
+//     where the first token is the glob pattern and the remaining tokens are
+//     owner candidates. Owner scanning stops at a trailing '#' or ';' comment
+//     token, and only valid owner tokens ("@user", "@org/team", or an email
+//     address) are retained verbatim; non-owner prose tokens are ignored.
+//   - A rule line with zero valid owner tokens carries no ownership claim
+//     (including GitHub's pattern-only default-removal form and unprefixed
+//     prose lines), so Parse drops it without consuming an OrderIndex.
 //
 // CRLF line endings are normalized transparently: the trailing '\r' of a
 // CRLF-terminated line is trimmed before the comment/section/rule checks
@@ -58,7 +56,7 @@ func Parse(body string) []Rule {
 		if trimmed == "" {
 			continue
 		}
-		if strings.HasPrefix(trimmed, "#") {
+		if isCommentLine(trimmed) {
 			continue
 		}
 		if isSectionHeaderLine(trimmed) {
@@ -73,13 +71,22 @@ func Parse(body string) []Rule {
 			continue
 		}
 
+		owners := validOwnerTokens(tokens[1:])
+		if len(owners) == 0 {
+			continue
+		}
+
 		rules = append(rules, Rule{
 			Pattern:    tokens[0],
-			Owners:     append([]string(nil), tokens[1:]...),
+			Owners:     owners,
 			OrderIndex: len(rules),
 		})
 	}
 	return rules
+}
+
+func isCommentLine(trimmed string) bool {
+	return strings.HasPrefix(trimmed, "#") || strings.HasPrefix(trimmed, ";")
 }
 
 // isSectionHeaderLine reports whether a trimmed line opens a CODEOWNERS
@@ -89,4 +96,125 @@ func Parse(body string) []Rule {
 // shape so Parse can skip it as a non-rule.
 func isSectionHeaderLine(trimmed string) bool {
 	return strings.HasPrefix(trimmed, "[") || strings.HasPrefix(trimmed, "^[")
+}
+
+func validOwnerTokens(candidates []string) []string {
+	var owners []string
+	for _, token := range candidates {
+		if isCommentLine(token) {
+			break
+		}
+		if isValidOwnerToken(token) {
+			owners = append(owners, token)
+		}
+	}
+	return owners
+}
+
+func isValidOwnerToken(token string) bool {
+	if token == "" {
+		return false
+	}
+	if strings.HasPrefix(token, "@") {
+		return isValidHandleOwner(token[1:])
+	}
+	return isValidEmailOwner(token)
+}
+
+func isValidHandleOwner(handle string) bool {
+	if handle == "" || strings.Contains(handle, "@") {
+		return false
+	}
+	for _, segment := range strings.Split(handle, "/") {
+		if !isValidHandleSegment(segment) {
+			return false
+		}
+	}
+	return true
+}
+
+func isValidHandleSegment(segment string) bool {
+	if segment == "" {
+		return false
+	}
+	hasAlphaNum := false
+	for i := 0; i < len(segment); i++ {
+		c := segment[i]
+		switch {
+		case isASCIIAlphaNum(c):
+			hasAlphaNum = true
+		case c == '-' || c == '_' || c == '.':
+		default:
+			return false
+		}
+	}
+	return hasAlphaNum
+}
+
+func isValidEmailOwner(token string) bool {
+	localPart, domain, ok := strings.Cut(token, "@")
+	if !ok || localPart == "" || domain == "" || strings.Contains(domain, "@") {
+		return false
+	}
+	if !isValidEmailLocalPart(localPart) {
+		return false
+	}
+	return isValidEmailDomain(domain)
+}
+
+func isValidEmailLocalPart(localPart string) bool {
+	if strings.HasPrefix(localPart, ".") || strings.HasSuffix(localPart, ".") || strings.Contains(localPart, "..") {
+		return false
+	}
+	hasAlphaNum := false
+	for i := 0; i < len(localPart); i++ {
+		c := localPart[i]
+		switch {
+		case isASCIIAlphaNum(c):
+			hasAlphaNum = true
+		case c == '.' || c == '_' || c == '+' || c == '-' || c == '%':
+		default:
+			return false
+		}
+	}
+	return hasAlphaNum
+}
+
+func isValidEmailDomain(domain string) bool {
+	labels := strings.Split(domain, ".")
+	if len(labels) < 2 {
+		return false
+	}
+	for _, label := range labels {
+		if label == "" {
+			return false
+		}
+		if !isASCIIAlphaNum(label[0]) || !isASCIIAlphaNum(label[len(label)-1]) {
+			return false
+		}
+		for i := 0; i < len(label); i++ {
+			c := label[i]
+			if !isASCIIAlphaNum(c) && c != '-' {
+				return false
+			}
+		}
+	}
+	tld := labels[len(labels)-1]
+	if len(tld) < 2 {
+		return false
+	}
+	for i := 0; i < len(tld); i++ {
+		if isASCIIAlpha(tld[i]) {
+			return true
+		}
+	}
+	return false
+}
+
+func isASCIIAlpha(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+}
+
+func isASCIIAlphaNum(c byte) bool {
+	return isASCIIAlpha(c) || (c >= '0' && c <= '9')
 }

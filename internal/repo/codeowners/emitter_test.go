@@ -180,3 +180,24 @@ func TestEmitOmitsCollectorInstanceIDWhenUnset(t *testing.T) {
 		t.Fatalf("Payload unexpectedly includes collector_instance_id: %#v", envelopes[0].Payload)
 	}
 }
+
+func TestEmitIgnoresSemicolonCommentAndNonOwnerProse(t *testing.T) {
+	t.Parallel()
+
+	body := "; Default owners for this repository\n* @org/team\n"
+	envelopes := Emit(testFixtureContext(), "repo-1", ".github/CODEOWNERS", body)
+	if got, want := len(envelopes), 1; got != want {
+		t.Fatalf("Emit() returned %d envelopes, want %d: %#v", got, want, envelopes)
+	}
+	payload := envelopes[0].Payload
+	if got, want := payload["pattern"], "*"; got != want {
+		t.Errorf("Payload[pattern] = %#v, want %#v", got, want)
+	}
+	if got, want := payload["order_index"], float64(0); got != want {
+		t.Errorf("Payload[order_index] = %#v, want %#v", got, want)
+	}
+	owners, ok := payload["owners"].([]any)
+	if !ok || len(owners) != 1 || owners[0] != "@org/team" {
+		t.Errorf("Payload[owners] = %#v, want [@org/team]", payload["owners"])
+	}
+}
