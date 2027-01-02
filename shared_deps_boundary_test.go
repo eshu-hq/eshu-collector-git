@@ -28,7 +28,8 @@ type sharedDepsViolationKind int
 
 const (
 	violationAPIContract sharedDepsViolationKind = iota + 1
-	violationOTEL
+	violationOTELExporter
+	violationOTELProvider
 	violationTreeSitter
 	violationEshuParser
 )
@@ -50,9 +51,9 @@ func TestSharedDepsBoundary(t *testing.T) {
 	allowTreeSitter := false
 	allowEshuParser := true
 
-	otelRatchet := map[string]int{}
+	otelProviderRatchet := map[string]int{}
 	treeSitterRatchet := map[string]int{}
-	gotOTELCounts := make(map[string]int, len(otelRatchet))
+	gotOTELProviderCounts := make(map[string]int, len(otelProviderRatchet))
 	gotTSCounts := make(map[string]int, len(treeSitterRatchet))
 
 	var (
@@ -72,7 +73,7 @@ func TestSharedDepsBoundary(t *testing.T) {
 		}
 		if d.IsDir() {
 			switch name {
-			case "vendor", "testdata", "node_modules", "examples", "templates":
+			case "vendor", "testdata", "node_modules":
 				return filepath.SkipDir
 			}
 			return nil
@@ -97,9 +98,9 @@ func TestSharedDepsBoundary(t *testing.T) {
 		}
 		for _, v := range fileViolations {
 			switch v.kind {
-			case violationOTEL:
-				if _, ok := otelRatchet[rel]; ok {
-					gotOTELCounts[rel]++
+			case violationOTELProvider:
+				if _, ok := otelProviderRatchet[rel]; ok {
+					gotOTELProviderCounts[rel]++
 					continue
 				}
 			case violationTreeSitter:
@@ -121,12 +122,12 @@ func TestSharedDepsBoundary(t *testing.T) {
 	for _, v := range violations {
 		t.Error(v)
 	}
-	for rel, want := range otelRatchet {
-		got := gotOTELCounts[rel]
+	for rel, want := range otelProviderRatchet {
+		got := gotOTELProviderCounts[rel]
 		if got > want {
-			t.Errorf("%s: OTEL violation count grew from %d to %d; use github.com/eshu-hq/eshu-sdk/otel.{BootstrapService,BootstrapCollector} instead", rel, want, got)
+			t.Errorf("%s: OTEL provider violation count grew from %d to %d; use github.com/eshu-hq/eshu-sdk/otel.{BootstrapService,BootstrapCollector} instead", rel, want, got)
 		} else if got < want {
-			t.Errorf("%s: OTEL violation count dropped from %d to %d; tighten or remove its otelRatchet entry", rel, want, got)
+			t.Errorf("%s: OTEL provider violation count dropped from %d to %d; tighten or remove its otelProviderRatchet entry", rel, want, got)
 		}
 	}
 	for rel, want := range treeSitterRatchet {
@@ -289,7 +290,7 @@ func checkSharedDepsSource(rel string, src []byte, allowTreeSitter, allowEshuPar
 		}
 		if importPath == otelExportersImportPrefix || strings.HasPrefix(importPath, otelExportersImportPrefix+"/") {
 			violations = append(violations, sharedDepsViolation{
-				kind: violationOTEL,
+				kind: violationOTELExporter,
 				msg: fmt.Sprintf(
 					"%s:%d: forbidden direct OTEL exporter import %q; use github.com/eshu-hq/eshu-sdk/otel.{BootstrapService,BootstrapCollector} instead",
 					rel, line, importPath,
@@ -325,7 +326,7 @@ func checkSharedDepsSource(rel string, src []byte, allowTreeSitter, allowEshuPar
 				metricAliases["metric"] = true
 			case ".":
 				violations = append(violations, sharedDepsViolation{
-					kind: violationOTEL,
+					kind: violationOTELExporter,
 					msg: fmt.Sprintf(
 						"%s:%d: forbidden dot-import of %q; use github.com/eshu-hq/eshu-sdk/otel.{BootstrapService,BootstrapCollector} instead",
 						rel, line, importPath,
@@ -341,7 +342,7 @@ func checkSharedDepsSource(rel string, src []byte, allowTreeSitter, allowEshuPar
 				traceAliases["trace"] = true
 			case ".":
 				violations = append(violations, sharedDepsViolation{
-					kind: violationOTEL,
+					kind: violationOTELExporter,
 					msg: fmt.Sprintf(
 						"%s:%d: forbidden dot-import of %q; use github.com/eshu-hq/eshu-sdk/otel.{BootstrapService,BootstrapCollector} instead",
 						rel, line, importPath,
@@ -370,7 +371,7 @@ func checkSharedDepsSource(rel string, src []byte, allowTreeSitter, allowEshuPar
 		if sel.Sel.Name == "NewMeterProvider" && metricAliases[id.Name] {
 			line := fset.Position(sel.Pos()).Line
 			violations = append(violations, sharedDepsViolation{
-				kind: violationOTEL,
+				kind: violationOTELProvider,
 				msg: fmt.Sprintf(
 					"%s:%d: forbidden direct sdkmetric.NewMeterProvider construction; use github.com/eshu-hq/eshu-sdk/otel.{BootstrapService,BootstrapCollector} instead",
 					rel, line,
@@ -380,7 +381,7 @@ func checkSharedDepsSource(rel string, src []byte, allowTreeSitter, allowEshuPar
 		if sel.Sel.Name == "NewTracerProvider" && traceAliases[id.Name] {
 			line := fset.Position(sel.Pos()).Line
 			violations = append(violations, sharedDepsViolation{
-				kind: violationOTEL,
+				kind: violationOTELProvider,
 				msg: fmt.Sprintf(
 					"%s:%d: forbidden direct sdktrace.NewTracerProvider construction; use github.com/eshu-hq/eshu-sdk/otel.{BootstrapService,BootstrapCollector} instead",
 					rel, line,
