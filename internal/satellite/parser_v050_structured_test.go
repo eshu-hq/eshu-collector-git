@@ -30,11 +30,22 @@ module "orders_service" {
   app_repo = "acme/orders-api"
   app_name = "orders"
 }
+
+data "aws_iam_policy_document" "orders_ssm" {
+  statement {
+    effect    = "Allow"
+    actions   = ["ssm:GetParameter", "ssm:GetParametersByPath"]
+    resources = ["arn:aws:ssm:us-east-1:123456789012:parameter/configd/orders/*"]
+  }
+}
 `,
 		"infra/prod.auto.tfvars": `
-aws_region  = "us-east-1"
-environment = "prod"
-app_name    = "orders"
+aws_region    = "us-east-1"
+environment   = "prod"
+app_name      = "orders"
+db_password   = "super-secret-db-pass-12345"
+api_token     = "ghp_1234567890abcdefghijklmnopqrstuvwxyz"
+custom_note   = "opaque-non-allowlisted-value"
 `,
 		"deploy/docker-compose.yml": `
 services:
@@ -203,6 +214,7 @@ func TestParserV050StructuredBucketsFlowThroughRealCollectionPipeline(t *testing
 	filePrefix := "file:" + repoMeta.ID + ":"
 	contentPrefix := "content:" + repoMeta.ID + ":"
 	parsedByPath := map[string]map[string]any{}
+	contentBodies := map[string]string{}
 	contentPaths := map[string]bool{}
 	for _, fact := range facts {
 		switch fact.Kind {
@@ -213,7 +225,11 @@ func TestParserV050StructuredBucketsFlowThroughRealCollectionPipeline(t *testing
 			if _, has := fact.Payload["parsed_file_data"]; has {
 				t.Errorf("content fact %s unexpectedly carries parsed_file_data", fact.StableKey)
 			}
-			contentPaths[strings.TrimPrefix(fact.StableKey, contentPrefix)] = true
+			rel := strings.TrimPrefix(fact.StableKey, contentPrefix)
+			contentPaths[rel] = true
+			if body, ok := fact.Payload["content_body"].(string); ok {
+				contentBodies[rel] = body
+			}
 		}
 	}
 
@@ -225,6 +241,7 @@ func TestParserV050StructuredBucketsFlowThroughRealCollectionPipeline(t *testing
 	}{
 		{"infra/main.tf", "terraform_repo_references", []string{"acme/orders-api"}},
 		{"infra/main.tf", "terraform_runtime_service_modules", []string{"orders_service"}},
+		{"infra/main.tf", "terraform_iam_ssm_config_reads", []string{"orders"}},
 		{"infra/prod.auto.tfvars", "tfvars_scalar_values", []string{"aws_region", "us-east-1"}},
 		{"deploy/docker-compose.yml", "docker_compose_services", []string{"web", "ghcr.io/acme/orders-web:1.4.0"}},
 		{"argocd/orders-app.yaml", "argocd_applications", []string{"orders", "overlays/prod"}},
@@ -232,7 +249,7 @@ func TestParserV050StructuredBucketsFlowThroughRealCollectionPipeline(t *testing
 		{"Jenkinsfile", "shared_library_references", []string{"acme-shared", "v2"}},
 		{"Jenkinsfile", "github_repositories", []string{"acme/orders-deploy"}},
 		{"ansible/playbooks/site.yml", "ansible_role_references", []string{"orders_web"}},
-		{"ansible/playbooks/site.yml", "ansible_metadata", nil},
+		{"ansible/playbooks/site.yml", "ansible_metadata", []string{`"is_vault":false`, `"source_class":"playbook"`}},
 		{"salt/master.yml", "salt_gitfs_remotes", []string{"github.com/acme/salt-formula.git"}},
 		{"kustomize/base/kustomization.yaml", "kustomize_overlays", []string{"deployment.yaml"}},
 		{".github/workflows/ci.yml", "github_actions_references", []string{"acme/deploy-workflows"}},
@@ -254,13 +271,58 @@ func TestParserV050StructuredBucketsFlowThroughRealCollectionPipeline(t *testing
 			t.Fatalf("marshal %s.%s: %v", want.path, want.bucket, marshalErr)
 		}
 		rendered := string(raw)
-		if rendered == "null" || rendered == "[]" || rendered == "{}" {
-			t.Errorf("%s parsed_file_data[%q] is empty", want.path, want.bucket)
+		if rendered == "null" || rendered == "[]" || rendered == "{}" || rendered == `""` {
+			t.Errorf("%s parsed_file_data[%q] is empty (%s)", want.path, want.bucket, rendered)
 			continue
 		}
 		for _, sub := range want.contains {
 			if !strings.Contains(rendered, sub) {
 				t.Errorf("%s parsed_file_data[%q] = %s, missing %q", want.path, want.bucket, rendered, sub)
+			}
+		}
+	}
+
+	// Verify *.tfvars redaction and allowlist isolation: secret-shaped and
+	// non-allowlisted strings must never leak into tfvars_scalar_values, and
+	// both content_body and parsed_file_data.source must be skeleton-redacted.
+	tfvarsParsed := parsedByPath["infra/prod.auto.tfvars"]
+	tfvarsScalarsRaw, err := json.Marshal(tfvarsParsed["tfvars_scalar_values"])
+	if err != nil {
+		t.Fatalf("marshal tfvars_scalar_values: %v", err)
+	}
+	tfvarsScalars := string(tfvarsScalarsRaw)
+	for _, forbidden := range []string{
+		"db_password",
+		"super-secret-db-pass-12345",
+		"api_token",
+		"ghp_1234567890abcdefghijklmnopqrstuvwxyz",
+		"custom_note",
+		"opaque-non-allowlisted-value",
+	} {
+		if strings.Contains(tfvarsScalars, forbidden) {
+			t.Errorf("tfvars_scalar_values leaked forbidden token %q: %s", forbidden, tfvarsScalars)
+		}
+	}
+	tfvarsBody := contentBodies["infra/prod.auto.tfvars"]
+	if !strings.Contains(tfvarsBody, "REDACTED_") {
+		t.Errorf("infra/prod.auto.tfvars content_body was not skeleton-redacted: %q", tfvarsBody)
+	}
+	tfvarsSource, _ := tfvarsParsed["source"].(string)
+	for _, bodyCheck := range []struct {
+		name string
+		text string
+	}{
+		{"content_body", tfvarsBody},
+		{"parsed_file_data.source", tfvarsSource},
+	} {
+		for _, forbidden := range []string{
+			"us-east-1",
+			"super-secret-db-pass-12345",
+			"ghp_1234567890abcdefghijklmnopqrstuvwxyz",
+			"opaque-non-allowlisted-value",
+		} {
+			if strings.Contains(bodyCheck.text, forbidden) {
+				t.Errorf("infra/prod.auto.tfvars %s leaked %q: %q", bodyCheck.name, forbidden, bodyCheck.text)
 			}
 		}
 	}
