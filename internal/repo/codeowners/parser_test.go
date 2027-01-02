@@ -152,7 +152,7 @@ func TestParse(t *testing.T) {
 		},
 		{
 			name: "invalid owner tokens are filtered out while valid owners are kept",
-			body: "*.go @octocat prose-word @org/team-name first.last+tag@sub.example.co.uk @ @/ @org/ @/team @org//team @a@b @- @. @octocat! @octocat; user@ user@localhost user@.com .a@example.com a.@example.com a..b@example.com user@-example.com user@example-.com user@example.c user@127.0.0.1 git@github.com:org/repo\n",
+			body: "*.go @octocat prose-word @org/team-name first.last+tag@sub.example.co.uk @ @/ @org/ @/team @org//team @a@b @- @. @octocat! @octocat; user@ user@localhost user@.com .a@example.com a.@example.com a..b@example.com a!b@example.com +@example.com user@-example.com user@example-.com user@example.c user@127.0.0.1 git@github.com:org/repo\n",
 			want: []Rule{{
 				Pattern:    "*.go",
 				Owners:     []string{"@octocat", "@org/team-name", "first.last+tag@sub.example.co.uk"},
